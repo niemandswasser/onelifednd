@@ -253,6 +253,25 @@ try {
   assert.match(await evaluate(`document.querySelector('#modal[open] .life-outcome').textContent`),/Долговая кабала/);
   await click('#acknowledge');
   assert.ok(await evaluate(`!!document.querySelector('.captivity-banner')`));
+  // Real adult play goes from the Work directory into an authored career chapter.
+  await evaluate(`(()=>{const s=Fate.create({seed:6311,place:'baldur',origin:'merchant',wealth:'wealthy'});while(s.age<16){if(s.pending)Fate.observeDecision(s);else Fate.tick(s);}Fate.choose(s,0);s.age=22;s.clock=264;s.nextDecisionTurn=1000;s.skills.society=40;s.money=300;localStorage.setItem('faerun-fate-v1',Fate.exportSave(s));})()`);
+  await cdp('Page.reload');await until(`!!document.querySelector('#continue')`);await click('#continue');await click('[data-play]');
+  await click('[data-tab="paths"]');await click('[data-tab="careers"]');
+  assert.equal(await evaluate(`document.querySelectorAll('.career-card').length`),6);
+  assert.match(await evaluate(`document.querySelector('.career-grid').textContent`),/ассасинов/);
+  await click('[data-career-group="occult"]');assert.equal(await evaluate(`document.querySelectorAll('.career-card').length`),6);
+  await click('[data-career-group="craft"]');assert.equal(await evaluate(`document.querySelectorAll('.career-card').length`),4);
+  await click('[data-career-group="enterprise"]');await click('[data-career-start="tavern"]');
+  assert.match(await evaluate(`document.querySelector('.career-overview').textContent`),/Хозяин таверны/);
+  assert.equal(await evaluate(`JSON.parse(localStorage.getItem('faerun-fate-v1')).money`),282);
+  assert.equal(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),true);
+  await screenshot('mobile-careers-v8.png');
+  await click('[data-tab="life"]');await click('#next');await click('#next');
+  assert.match(await evaluate(`document.querySelector('#event-title').textContent`),/Ключ под половиком/);
+  await click('[data-choice="0"]');assert.match(await evaluate(`document.querySelector('#modal[open] .life-outcome').textContent`),/первом этаже/);
+  await click('#acknowledge');
+  await click('[data-tab="careers"]');assert.match(await evaluate(`document.querySelector('.career-overview').textContent`),/1\/4/);
+  await click('[data-career-pause]');assert.match(await evaluate(`document.querySelector('.career-page').textContent`),/нет активного дела/);
   await click('#help');assert.equal(await evaluate(`document.querySelector('#modal').open`),true);await click('#close-modal');
   await click('#home');await screenshot('mobile-intro.png');
   assert.equal(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),true,'Intro fits 320px');
