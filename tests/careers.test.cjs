@@ -4,6 +4,7 @@ const E=require('../dist/engine.js');
 
 function adult(options={}){
   const s=E.create({seed:6311,species:'human',origin:'merchant',wealth:'wealthy',place:'baldur',harsh:false,...options});
+  s.careerInvites.next=20000;
   while(s.age<18){
     if(s.pending)E.observeDecision(s);else E.tick(s);
   }
@@ -25,6 +26,13 @@ function nextChapter(s){
 function rollWith(first,second=()=>true){
   function roll(seed){return (Math.imul(seed,1664525)+1013904223)>>>0;}
   return Array.from({length:16000},(_,seed)=>seed).find(seed=>first(roll(seed)/2**32)&&second(roll(roll(seed))/2**32));
+}
+function invitationSlot(s,id){
+  s.careerInvites.offered=Object.fromEntries(E.careerContent.filter(item=>item.id!==id).map(item=>[item.id,0]));
+  s.careerInvites.next=s.clock;
+  s.nextDecisionTurn=s.turn;
+  s.scheduled=[];
+  assert.equal(E.advance(s),true);
 }
 
 test('all twenty requested branches and four peaceful careers can reach an ending',()=>{
@@ -121,6 +129,94 @@ test('a career pauses across a move, can be resumed and does not charge a second
   assert.equal(E.activeCareer(s).progress.step,1);
 });
 
+test('all careers can enter the chronicle and declining preserves manual access',()=>{
+  const titles=new Set();
+  for(const career of E.careerContent){
+    const s=adult();
+    invitationSlot(s,career.id);
+    assert.ok(E.isCareerInvitation(s.pending),career.id);
+    const event=E.event(s);
+    assert.ok(event.choices[0].label.includes(career.name));
+    titles.add(event.title);
+    const money=s.money;
+    assert.equal(E.choose(s,1),true);
+    assert.equal(s.money,money);
+    assert.equal(E.activeCareer(s),null);
+    assert.equal(E.startCareer(s,career.id),true,career.id);
+  }
+  assert.equal(titles.size,E.careerContent.length);
+});
+
+test('a local friend can recommend a career and the saved offer charges its price once',()=>{
+  const s=adult();
+  const friend=s.people.find(person=>person.id==='tavi');
+  Object.assign(friend,{alive:true,met:true,place:s.place,status:'well',trust:65,hobby:'gardening'});
+  invitationSlot(s,'apiary');
+  assert.equal(s.careerInvites.pending.source,'friend');
+  assert.ok(E.event(s).text.includes(friend.name));
+  const restore=E.importSave(E.exportSave(s));
+  assert.deepEqual(E.event(restore),E.event(s));
+  assert.deepEqual(restore.careerInvites,s.careerInvites);
+  const fee=E.event(restore).choices[0].cost;
+  const fullPrice=E.careerContent.find(career=>career.id==='apiary').fee;
+  assert.ok(fee<fullPrice);
+  assert.equal(E.choose(restore,0),true);
+  assert.equal(restore.careers.active,'apiary');
+  assert.equal(restore.money,s.money-fee);
+  assert.equal(E.choose(restore,0),false);
+  assert.equal(restore.money,s.money-fee);
+  const memories=restore.people.find(person=>person.id===friend.id).memories;
+  assert.ok(memories.at(-1).text.includes(E.careerContent.find(career=>career.id==='apiary').name));
+  assert.equal(nextChapter(restore).title,E.careerContent.find(career=>career.id==='apiary').phases[0].title);
+});
+
+test('guild, world, hobby and work opportunities reflect their source',()=>{
+  for(const [id,source,detail,prepare] of [
+    ['theatre','guild','bards',s=>{assert.equal(E.joinGuild(s,'bards'),true);s.guilds.bards.next=20000;}],
+    ['tomb','world','river-shallows',s=>{assert.equal(E.startSaga(s,'river-shallows'),true);}],
+    ['apiary','hobby','gardening',s=>{s.hobbies.active=['gardening'];s.hobbies.progress.gardening=20;}],
+    ['trader','work','clerk',s=>{s.path='clerk';}]
+  ]){
+    const s=adult();
+    for(const person of s.people)if(person.role==='friend'||person.role==='mentor')person.trust=0;
+    prepare(s);
+    invitationSlot(s,id);
+    assert.equal(s.careerInvites.pending?.source,source,id);
+    assert.equal(s.careerInvites.pending.detail,detail);
+    assert.doesNotThrow(()=>E.importSave(E.exportSave(s)));
+  }
+});
+
+test('offers are spaced at least four years apart and respect ongoing careers and eligibility',()=>{
+  const s=adult();
+  invitationSlot(s,'apiary');
+  assert.equal(E.choose(s,1),true);
+  const first=s.clock;
+  assert.ok(s.careerInvites.next>=first+48 && s.careerInvites.next<=first+72);
+  s.careerInvites.offered={apiary:first};
+  for(let season=0;season<15;season++){
+    s.nextDecisionTurn=s.turn;
+    E.advance(s);
+    assert.equal(E.isCareerInvitation(s.pending),false);
+    if(s.pending)E.choose(s,E.event(s).choices.findIndex(choice=>!E.choiceLock(s,choice)&&!choice.check));
+    assert.equal(s.pending,null);
+  }
+  assert.equal(E.startCareer(s,'tavern'),true);
+  invitationSlot(s,'apiary');
+  assert.equal(E.isCareerInvitation(s.pending),false);
+  for(const [id,options,edit] of [
+    ['pirate',{place:'pinehollow'},()=>{}],
+    ['lich',{dark:false},()=>{}],
+    ['usurper',{},state=>{state.age=17;}],
+    ['tower',{},state=>{state.money=0;state.path='common';}]
+  ]){
+    const blocked=adult(options);
+    edit(blocked);
+    invitationSlot(blocked,id);
+    assert.equal(E.isCareerInvitation(blocked.pending),false,id);
+  }
+});
+
 test('saving a pending chapter restores the choice and migrating v0.7 preserves the life',()=>{
   const s=adult();
   E.startCareer(s,'tavern');
@@ -133,7 +229,7 @@ test('saving a pending chapter restores the choice and migrating v0.7 preserves 
   assert.throws(()=>E.importSave(E.exportSave(s)));
   const old=adult();old.version=7;delete old.careers;
   const migrated=E.importSave(E.exportSave(old));
-  assert.equal(migrated.version,8);
+  assert.equal(migrated.version,9);
   assert.equal(E.activeCareer(migrated),null);
   assert.equal(migrated.money,old.money);
   assert.deepEqual(migrated.people,old.people);

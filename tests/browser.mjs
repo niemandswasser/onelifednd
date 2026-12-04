@@ -272,11 +272,34 @@ try {
   await click('#acknowledge');
   await click('[data-tab="careers"]');assert.match(await evaluate(`document.querySelector('.career-overview').textContent`),/1\/4/);
   await click('[data-career-pause]');assert.match(await evaluate(`document.querySelector('.career-page').textContent`),/нет активного дела/);
+  const friend=await evaluate(`(()=>{
+    const s=Fate.create({seed:6311,place:'baldur',origin:'merchant',wealth:'wealthy',harsh:false});
+    s.careerInvites.next=20000;
+    while(s.age<18){if(s.pending)Fate.observeDecision(s);else Fate.tick(s);}
+    if(s.pending)Fate.observeDecision(s);
+    s.skills.craft=40;s.money=300;s.upbringing.debt=0;s.nextSaga=20000;s.sagas=[];
+    s.nextDecisionTurn=s.turn;s.scheduled=[];s.careerInvites.next=s.clock;
+    s.careerInvites.offered=Object.fromEntries(Fate.careerContent.filter(item=>item.id!=='apiary').map(item=>[item.id,0]));
+    const friend=s.people.find(person=>person.id==='tavi');
+    Object.assign(friend,{alive:true,met:true,place:s.place,status:'well',trust:65,hobby:'gardening'});
+    localStorage.setItem('faerun-fate-v1',Fate.exportSave(s));
+    return friend.name;
+  })()`);
+  await cdp('Page.reload');await until(`!!document.querySelector('#continue')`);await click('#continue');await click('[data-play]');
+  for(let i=0;i<3;i++)await click('#next');
+  assert.match(await evaluate(`document.querySelector('#event-title').textContent`),/поставить ульи/);
+  assert.ok((await evaluate(`document.querySelector('.event-prose').textContent`)).includes(friend+' предлагает'));
+  assert.equal(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),true);
+  await click('[data-choice="0"]');
+  assert.match(await evaluate(`document.querySelector('#modal[open] .life-outcome').textContent`),/Пасечник/);
+  await click('#acknowledge');
+  await click('[data-tab="paths"]');await click('[data-tab="careers"]');
+  assert.match(await evaluate(`document.querySelector('.career-overview').textContent`),/Пасечник/);
   await click('#help');assert.equal(await evaluate(`document.querySelector('#modal').open`),true);await click('#close-modal');
   await click('#home');await screenshot('mobile-intro.png');
   assert.equal(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),true,'Intro fits 320px');
   assert.deepEqual(errors,[]);
-  const report={passed:true,checks:['automatic life and rare decisions','people and hobbies','save transfer','observer mode','ten settlements','full village-to-city move','letters to family at home','eight guilds and first assignment','six sports and contest limit','six shady deals','sentence, appeal and timed release','credit and repayment','land and ownership/emancipation','adult city venues','captivity, help and ransom','all ten views at 390px and 320px','school restrictions and family labor','family debt and debt bondage','help'],errors};
+  const report={passed:true,checks:['automatic life and rare decisions','people and hobbies','save transfer','observer mode','ten settlements','full village-to-city move','letters to family at home','eight guilds and first assignment','six sports and contest limit','six shady deals','sentence, appeal and timed release','credit and repayment','land and ownership/emancipation','adult city venues','captivity, help and ransom','all ten views at 390px and 320px','school restrictions and family labor','family debt and debt bondage','a named friend offer starts a career at 320px','help'],errors};
   await writeFile(path.join(qa,'browser-result.json'),JSON.stringify(report,null,2));
   console.log(JSON.stringify(report));
   await cdp('Browser.close');

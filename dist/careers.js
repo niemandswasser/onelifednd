@@ -38,11 +38,11 @@
     if(s.skills[career.skill]<required)return `Навык «${c.skillNames[career.skill]}» от ${required}`;
     return '';
   }
-  function startLock(s,c,id) {
+  function startLock(s,c,id,{fee,ignorePending=false}={}) {
     if(!validId(id))return 'Неизвестная карьера';
     const blocked=interruption(s);
     if(blocked)return blocked;
-    if(s.pending)return 'Сначала ответьте на событие';
+    if(s.pending&&!ignorePending)return 'Сначала ответьте на событие';
     if(s.careers.active===id)return 'Это ваше текущее дело';
     if(s.careers.lastStarted===s.turn)return 'Новое дело можно выбрать в следующем сезоне';
     const previous=s.careers.records[id];
@@ -50,16 +50,20 @@
       if(previous.place!==s.place)return `Дело ждёт в поселении ${c.places.find(p=>p.id===previous.place).name}`;
       return '';
     }
-    return qualification(s,c,id)||(s.money<byId[id].fee?`На старт нужно ${byId[id].fee} зм`:'');
+    const cost=fee??byId[id].fee;
+    return qualification(s,c,id)||(s.money<cost?`На старт нужно ${cost} зм`:'');
   }
   function start(s,c,id) {
     if(startLock(s,c,id))return false;
+    const changes=s.careers.records[id]?[]:c.apply(s,{money:-byId[id].fee});
+    return establish(s,c,id,changes);
+  }
+  function establish(s,c,id,changes) {
     const state=s.careers,career=byId[id];
     const previous=state.records[id];
     if(previous)previous.next=Math.max(previous.next,s.clock+1);
     else {
       state.records[id]={step:0,standing:0,next:s.clock+2,place:s.place,route:null,lastRoutine:s.clock};
-      const changes=c.apply(s,{money:-career.fee});
       c.record(s,'Новое дело',`${career.name} в поселении ${c.place(s).name}. Первые новости появятся через несколько месяцев.`,'career',changes);
       c.meet(s,{id:relationshipId(id),role:'guild',job:career.contact});
     }
@@ -205,6 +209,6 @@
     return !isEvent(s.pending)||nextEvent(s)===EVENT;
   }
 
-  const api={groups,entries,thresholds,active,isEvent,careerName,initialize,startLock,start,pause,finances,tick,nextEvent,event,resolve,valid,qualification};
+  const api={groups,entries,thresholds,active,isEvent,careerName,riskyCareer,initialize,startLock,start,establish,pause,finances,tick,nextEvent,event,resolve,valid,qualification};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.FateCareers=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

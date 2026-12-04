@@ -34,7 +34,7 @@
   function directory(s,group) {
     const cards=E.careerContent.filter(career=>career.group===group);
     return `<section class="page-section career-page">${workMenu(true)}<h2>Своё дело</h2>
-      <p class="muted">У дела есть четыре главы, свои расходы и люди. Будни развиваются со временем, а на важных событиях выбор за вами.</p>
+      <p class="muted">Выберите дело здесь или дождитесь предложения в своей жизни. Знакомства, гильдии, занятия и местные события могут открыть новую возможность.</p>
       ${overview(s)}<div class="career-filters" aria-label="Направления карьер">
       ${Object.entries(E.careerGroups).map(([id,label])=>`<button class="focus ${group===id?'selected':''}" data-career-group="${id}" aria-pressed="${group===id}">${label}</button>`).join('')}</div>
       <div class="career-grid">${cards.map(career=>{
