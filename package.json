@@ -1,0 +1,9 @@
+{
+  "name": "threads-of-fate",
+  "version": "0.5.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/engine.test.cjs tests/living.test.cjs tests/roads.test.cjs tests/finance.test.cjs",
+    "start": "node server.cjs"
+  }
+}
