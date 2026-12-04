@@ -7,20 +7,20 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: github-pages
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  package:
     if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      artifact_name: ${{ steps.archive.outputs.name }}
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -34,10 +34,41 @@ jobs:
           npm test
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
+      - name: Name this attempt's archive
+        id: archive
+        run: echo "name=github-pages-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
       - name: Upload the game
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v4
         with:
+          name: ${{ steps.archive.outputs.name }}
           path: dist
+  deploy:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Wait for the archive to be listed
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGE_ARTIFACT: ${{ needs.package.outputs.artifact_name }}
+        run: |
+          for attempt in {1..5}; do
+            if count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$PAGE_ARTIFACT" --jq '[.artifacts[] | select(.expired == false)] | length') && [[ "$count" == "1" ]]; then
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "::error::Pages archive is not available for deployment yet."
+          exit 1
       - name: Publish
         id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: ${{ needs.package.outputs.artifact_name }}
