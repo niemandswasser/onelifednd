@@ -157,10 +157,12 @@
       entryIds.set(entry,i);
     }
     const routine=entry=>entry.routine||['observation','season','training'].includes(entry.kind);
+    const personal=new Set(['birth','choice','autopilot','consequence','upbringing','path','health','law','bondage','road']);
     const renderEntry=h=>`<article data-entry="event-${entryIds.get(h)}" class="live-entry ${['news','world','saga'].includes(h.kind)?'city-news':''}"><div class="live-date"><small>${E.seasons[h.season]}</small></div><div class="live-story"><div class="live-tag">${kinds[h.kind]||'Жизнь'}</div><h3>${escape(h.title)}</h3><p>${escape(h.text)}</p>${h.changes.length?`<div class="changes">${changeChips(h.changes)}</div>`:''}</div></article>`;
     const yearLogs=Array.from(years,([age,entries])=>{
       const news=entries.filter(entry=>!routine(entry));
-      const headlines=new Set(news.slice(0,4));
+      const ranked=new Set([...news.filter(entry=>personal.has(entry.kind)),...news]);
+      const headlines=new Set([...ranked].slice(0,4));
       if(!headlines.size)headlines.add(entries[0]);
       const major=entries.filter(entry=>headlines.has(entry));
       const rest=entries.filter(entry=>!headlines.has(entry));
