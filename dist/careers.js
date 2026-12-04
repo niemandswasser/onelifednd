@@ -96,11 +96,11 @@
     if(lag<3)return;
     progress.lastRoutine=s.clock;
     progress.standing=Math.min(100,progress.standing+1);
-    const changes=c.apply(s,{[career.skill]:1});
+    const changes=c.apply(s,{[career.skill]:c.passiveGain(s,career.skill,1,45)});
     if(progress.route==='daring'&&career.heat&&progress.step>=2){
       s.justice.heat=Math.min(100,s.justice.heat+Math.ceil(career.heat/3));
     }
-    c.record(s,`${careerName(career,progress)}: будни`,career.routine,'career',changes);
+    c.record(s,`${careerName(career,progress)}: будни`,career.routine,'career',changes,true);
   }
   function nextEvent(s) {
     const project=active(s);

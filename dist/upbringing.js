@@ -56,16 +56,18 @@
     if(id==='watch'&&(s.age<10||s.skills.combat<8&&s.support<55))return 'С 10 лет, при навыке боя от 8 или связях от 55';
     return '';
   }
-  function enrollmentLock(s) {
+  function enrollmentLock(s,c) {
     if(!s.alive)return 'История завершена';
     if(!schoolYears(s))return 'Менять обучение можно с 7 до 16 лет';
     if(s.pending)return 'Сначала ответьте на событие';
+    const duty=c.homeDutyUntil(s);
+    if(duty)return `До ${duty} лет вы помогаете дому после закрытия пристани`;
     if(s.upbringing.lastEnroll===s.age)return 'Повторный выбор доступен в следующем году';
     if(s.economy.captivity||s.roads.journey||s.justice.prisonUntil>s.clock)return 'Сейчас сменить обучение нельзя';
     return '';
   }
   function requestEnrollment(s,c) {
-    if(enrollmentLock(s))return false;
+    if(enrollmentLock(s,c))return false;
     c.enter(s,'v7-enroll');
     return true;
   }
@@ -76,8 +78,9 @@
     const title=id==='school'?'Куда пойти учиться?':'Как продолжить учёбу?';
     const guardian=s.people.find(n=>n.role==='guardian'&&n.alive&&n.place===s.place);
     const situation=`В запасе семьи ${s.upbringing.reserve} зм. Долг семьи — ${s.upbringing.debt} зм.`;
+    const duty=c.homeDutyUntil(s);
     const choices=Object.entries(c.education).map(([course,def])=>{
-      const restriction=courseLock(s,c,course),price=fee(s,c,course);
+      const restriction=duty&&course!=='work'?`До ${duty} лет вы помогаете семье`:courseLock(s,c,course),price=fee(s,c,course);
       const hint=course==='work'?'Ремесло +1 и семейный запас +5 зм в год. На личную практику остаётся меньше времени.':
         `${c.skillNames[def.skill]} +${def.gain} в год. ${price?`${price} зм из семейного запаса каждый год.`:'Бесплатно.'}`;
       return {label:def.name,hint,education:course,lock:restriction,require:()=>!restriction,
@@ -119,7 +122,7 @@
     const lost=parents.filter(n=>!n.alive).length;
     const work=s.education==='work'?5:0;
     const margin=level.margin+(s.roads.housing==='family'&&c.place(s).type==='village'?1:0)+work;
-    changeReserve(s,margin-(lean?4+scale:0)-(sick?5:0)-lost*4);
+    changeReserve(s,margin-(lean?4+scale:0)-(sick?5:0)-lost*4-c.familyLoss(s));
     if(s.age>=6&&c.random(s)<(lean?.22:.13)){
       const bill=8+Math.floor(c.random(s)*8);
       const reason=c.pick(s,[
@@ -230,6 +233,6 @@
     if(s.pending==='v7-family-crisis'||s.pending==='v7-family-creditor')return crisis(s)===s.pending;
     return true;
   }
-  const api={tiers,tier,rank,initialize,fee,enrollmentLock,requestEnrollment,educationEvent,childhoodYear,crisis,debtEvent,firstWork,resolve,dayLabor,farmDeposit,familyPayment,isEvent,valid};
+  const api={tiers,tier,rank,initialize,fee,enrollmentLock,requestEnrollment,educationEvent,childhoodYear,crisis,debtEvent,firstWork,resolve,dayLabor,farmDeposit,familyPayment,changeReserve,isEvent,valid};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.FateUpbringing=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

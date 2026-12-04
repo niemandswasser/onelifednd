@@ -14,7 +14,7 @@
   let playing = false, observing = false, speed = 1, elapsed = 0, decisionElapsed = 0, lastTick = Date.now();
   const TICK_MS = 4000;
   const criticalTitles=new Set(['Приговор','Срок окончен','Долговая кабала','Неволя','Свобода','Земля ушла кредитору','Потеря кисти','Древний дракон требует дань','Стеклянная лихорадка','Храмы спорят о завесе','Пришлось прервать учёбу','Наследие вашего дела','Дело заинтересовало стражу']);
-  const progressWidth=()=>state.age<16?100*elapsed/TICK_MS:50*(state.clock%2+elapsed/TICK_MS);
+  const progressWidth=()=>100*(state.age<16?elapsed/TICK_MS:(state.season*3+state.month+elapsed/TICK_MS)/12);
   const waitingAtBirth=()=>state.age===0&&!state.birthStarted;
   try { const raw = localStorage.getItem(SAVE_KEY); if (raw) saved = E.importSave(raw); } catch { storageAvailable = false; }
   function toast(message) { $('toast').textContent = message; $('toast').classList.add('visible'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('visible'), 3600); }
@@ -76,7 +76,7 @@
   function birthCard() {
     $('main').className='birth-screen';
     const birthplace=E.place(state), family=E.origin(state), wealth=E.familyTier(state);
-    $('main').innerHTML=`<article class="birth-sheet"><img class="birth-portrait" src="life-banner.jpg" alt="Семья, ученица и путники на вечерней рыночной улице"><div class="birth-copy"><p class="eyebrow">РОЖДЕНИЕ · 1492 ЛД</p><h1>${escape(state.name)}</h1><p class="lead">${E.species(state).name} · ${birthplace.name}</p><dl class="facts"><dt>Пол</dt><dd>${E.sexes[state.sex]}</dd><dt>Происхождение</dt><dd>${family.name}</dd><dt>Достаток</dt><dd>${wealth.name}</dd><dt>Запас семьи</dt><dd>${state.upbringing.reserve} зм</dd><dt>Дом</dt><dd>${birthplace.type==='village'?'Деревня':'Город'} ${birthplace.name}</dd>${E.household(state).map(n=>`<dt>${E.roleName(n)}</dt><dd>${escape(n.name)} · ${n.offset} ${ageWord(n.offset)}</dd>`).join('')}</dl><p>${family.text} ${wealth.note} ${birthplace.text}</p><button class="button primary" id="start-life">Начать жизнь</button></div></article>`;
+    $('main').innerHTML=`<article class="birth-sheet"><img class="birth-portrait" src="life-banner.jpg" alt="Семья, ученица и путники на вечерней рыночной улице"><div class="birth-copy"><p class="eyebrow">РОЖДЕНИЕ · 1492 ЛД</p><h1>${escape(state.name)}</h1><p class="lead">${E.species(state).name} · ${birthplace.name}</p><dl class="facts"><dt>Пол</dt><dd>${E.sexes[state.sex]}</dd><dt>Происхождение</dt><dd>${family.name}</dd><dt>Достаток</dt><dd>${wealth.name}</dd><dt>Запас семьи</dt><dd>${state.upbringing.reserve} зм</dd><dt>Дом</dt><dd>${birthplace.type==='village'?'Деревня':'Город'} ${birthplace.name}</dd>${E.household(state).map(n=>`<dt>${E.roleName(n)}</dt><dd>${escape(n.name)} · ${n.offset} ${ageWord(n.offset)}<br><small>${escape(n.job)}</small></dd>`).join('')}</dl><p>${family.text} ${wealth.note} ${birthplace.text}</p><button class="button primary" id="start-life">Начать жизнь</button></div></article>`;
     $('start-life').onclick=()=>{
       state.birthStarted=true;playing=true;lastTick=Date.now();save();render();
       $('main').focus();
@@ -100,7 +100,7 @@
   }
   function ageWord(age) { return age % 100 >= 11 && age % 100 <= 14 ? 'лет' : age % 10 === 1 ? 'год' : age % 10 >= 2 && age % 10 <= 4 ? 'года' : 'лет'; }
   function timeBar() {
-    return `<div class="life-heading"><div><p class="eyebrow">ОДНА ИЗ СУДЕБ ФАЭРУНА</p><h2>Жизнь ${escape(state.name)}</h2></div><div class="living-age">${state.age}<small>${ageWord(state.age)}</small></div></div><div class="timebar"><div><span class="season-symbol">${['❀', '☼', '❧', '❄'][state.season]}</span><div><strong>${E.seasons[state.season]} ${1492 + state.age} ЛД</strong><small id="calendar-detail">${state.age < 16 ? 'Детство · 1 год за полоску' : ['Начало', 'Середина', 'Последний месяц'][state.month] + ' сезона · 2 месяца за полоску'} · ${E.place(state).name}</small></div></div><span class="world-state">${state.world.market === 'shortage' ? 'Дорожает еда' : state.world.road !== 'open' ? 'Переправа закрыта для возов' : state.weather === 'famine' ? 'Скудный урожай' : state.weather === 'festival' ? 'В городе праздник' : 'Мир идёт своим чередом'}</span><div class="playback"><button data-play="toggle" aria-pressed="${playing}" ${!state.alive ? 'disabled' : ''}>${playing ? 'Ⅱ Пауза' : '▷ Продолжить'}</button><div class="speed-controls" aria-label="Скорость времени">${[1,2,4].map(v => `<button data-speed="${v}" aria-pressed="${speed === v}" class="${speed === v ? 'selected' : ''}">${v}×</button>`).join('')}</div><button data-watch="toggle" class="watch-button ${observing ? 'selected' : ''}" aria-pressed="${observing}" title="В наблюдении персонаж сам принимает решения по своим навыкам и обстоятельствам">${observing ? '◈ Наблюдение' : 'Наблюдать'}</button><span id="auto-status">${playbackStatus()}</span><div class="auto-progress" aria-hidden="true"><i id="auto-fill" style="width:${progressWidth()}%"></i></div></div></div>`;
+    return `<div class="life-heading"><div><p class="eyebrow">ОДНА ИЗ СУДЕБ ФАЭРУНА</p><h2>Жизнь ${escape(state.name)}</h2></div><div class="living-age">${state.age}<small>${ageWord(state.age)}</small></div></div><div class="timebar"><div><span class="season-symbol">${['❀', '☼', '❧', '❄'][state.season]}</span><div><strong>${E.seasons[state.season]} ${1492 + state.age} ЛД</strong><small id="calendar-detail">${state.age < 16 ? 'Детство · 1 год за полоску' : ['Начало', 'Середина', 'Последний месяц'][state.month] + ' сезона · 1 год за полоску'} · ${E.place(state).name}</small></div></div><span class="world-state">${state.world.market === 'shortage' ? 'Дорожает еда' : state.world.road !== 'open' ? 'Переправа закрыта для возов' : state.weather === 'famine' ? 'Скудный урожай' : state.weather === 'festival' ? 'В городе праздник' : 'Мир идёт своим чередом'}</span><div class="playback"><button data-play="toggle" aria-pressed="${playing}" ${!state.alive ? 'disabled' : ''}>${playing ? 'Ⅱ Пауза' : '▷ Продолжить'}</button><div class="speed-controls" aria-label="Скорость времени">${[1,2,4].map(v => `<button data-speed="${v}" aria-pressed="${speed === v}" class="${speed === v ? 'selected' : ''}">${v}×</button>`).join('')}</div><button data-watch="toggle" class="watch-button ${observing ? 'selected' : ''}" aria-pressed="${observing}" title="В наблюдении персонаж сам принимает решения по своим навыкам и обстоятельствам">${observing ? '◈ Наблюдение' : 'Наблюдать'}</button><span id="auto-status">${playbackStatus()}</span><div class="auto-progress" aria-hidden="true"><i id="auto-fill" style="width:${progressWidth()}%"></i></div></div></div>`;
   }
   function playbackStatus() { return !state.alive ? 'История завершена' : !playing ? 'Время на паузе' : state.pending ? E.isRomance(state.pending) ? 'Предложение · ждёт вашего ответа' : observing ? 'Персонаж обдумывает решение' : 'Важная развилка · время ждёт' : 'Жизнь идёт'; }
   function resolution() {
@@ -123,13 +123,14 @@
     const options=Object.entries(C.foci).filter(([id])=>!child||id!=='work');
     const selected=C.foci[state.focus];
     const youthGain=f=>f.skill?`${C.skillNames[f.skill]} +${state.education==='work'?1:f.skill==='arcana'?2:3} за год`:f===C.foci.rest?'Здоровье +3, душевные силы +2 за год':'Свободные дни';
-    const adultGain=(id,f)=>f.skill?`${C.skillNames[f.skill]} +${f.gain}`:id==='work'||id==='balance'?`${C.skillNames[C.paths[state.path].skill]} +${id==='work'?3:2}`:'Здоровье +6';
+    const adultGain=(id,f)=>f.skill?C.skillNames[f.skill]:id==='work'?'Больше доход':id==='balance'?'Основы профессии':'Здоровье +6';
+    const practiceLock=E.practiceLock(state);
     return `<section class="focus-panel life-routine"><div class="section-title"><h3>Занятия и навыки</h3><span>${child?'Итог каждый год':'Итог каждые 3 месяца'}</span></div>
       <p class="muted small">${child?(education?`${education.name} · ${C.skillNames[education.skill]} +${education.gain} за год${fee?` · плата ${fee} зм в год`:state.education==='work'?' · семейный запас +5 зм в год':''}`:'Обучение зависит от семейного бюджета и доступных мест.'):`${E.job(state)} · доход ${E.budget(state).income} зм за сезон`}</p>
       ${child?`<p class="family-learning muted small">Семейный запас ${state.upbringing.reserve} зм · семейный долг ${state.upbringing.debt} зм</p><button class="button secondary" data-enroll ${enroll?'disabled':''} title="${escape(enroll)}">${education?'Пересмотреть обучение':'Поискать место для учёбы'}</button>`:''}
       <div class="focus-list">${options.map(([id,f])=>`<button class="focus ${state.focus===id?'selected':''}" data-focus="${id}" aria-pressed="${state.focus===id}" ${E.focusLock(state,id)?'disabled':''}><span>${f.name}</span><small>${child?youthGain(f):adultGain(id,f)}</small></button>`).join('')}</div>
-      <p class="focus-description">${child?youthGain(selected):selected.text} Занятие действует, пока вы его не смените.</p>
-      ${selected.skill?`<div class="practice-now"><button class="button secondary" data-practice ${E.practiceLock(state)||state.skills[selected.skill]>=100?'disabled':''}>Потренироваться · ${C.skillNames[selected.skill]} +2</button><small>${escape(state.skills[selected.skill]>=100?'Навык достиг 100':E.practiceLock(state)|| (child?'Один раз в год':'Один раз за сезон'))}</small></div>`:''}
+      <p class="focus-description">${child?youthGain(selected):selected.text} ${!child&&selected.skill?'По мере роста навыка обучение замедляется. ':''}Занятие действует, пока вы его не смените.</p>
+      ${selected.skill?`<div class="practice-now"><button class="button secondary" data-practice ${practiceLock?'disabled':''}>Потренироваться${E.practiceGain(state)?` · ${C.skillNames[selected.skill]} +${E.practiceGain(state)}`:''}</button><small>${escape(practiceLock||(child?'Один раз в год':'Один раз за сезон'))}</small></div>`:''}
       ${child?'':'<button class="text-button" data-tab="paths">Посмотреть доступную работу</button>'} <button class="text-button" data-tab="hobbies">Выбрать увлечения</button>${child?'':CV.compact(state)}</section>`;
   }
   function carePanel() {
@@ -145,15 +146,36 @@
   }
   function liveFeed() {
     const kinds = { birth: 'Начало жизни', observation: 'Повседневность', news: 'Вести города', choice: 'Ваше решение', consequence: 'Последствия', health: 'Самочувствие', care: 'Забота о себе', season: 'Итог сезона', world: 'События мира', saga: 'Большой мир', person: 'Люди рядом', hobby: 'Любимое занятие', career:'Своё дело', upbringing:'Семья и достаток', training:'Навыки и обучение', path: 'Перемена пути', autopilot: 'Наблюдение', road: 'Дорога и дом', guild: 'Гильдия', law: 'Закон', sport: 'Спорт', economy: 'Хозяйство', bondage: 'Неволя', citylife: 'Городская жизнь' };
-    const entries = state.history.slice(-40).reverse();
-    return `<section class="live-chronicle"><div class="feed-heading"><div><h3>Живая летопись</h3><p>${state.age < 16 ? 'Пока вы растёте, вокруг продолжается жизнь.' : `${C.paths[state.path].name} · ${C.foci[state.focus].name.toLowerCase()} · ${E.place(state).name}`}</p></div><button data-tab="chronicle" class="text-button">Вся жизнь</button></div><div class="live-feed" tabindex="0" aria-label="События жизни, новые сверху">${entries.map((h, i) => `<article data-entry="${state.history.length - i - 1}" class="live-entry ${h.kind === 'news' || h.kind === 'world' ? 'city-news' : ''} ${i === 0 ? 'latest' : ''}"><div class="live-date"><strong>${h.age}</strong><span>${ageWord(h.age)}</span><small>${E.seasons[h.season]}</small></div><div class="live-story"><div class="live-tag">${kinds[h.kind] || 'Жизнь'}${h.kind === 'news' ? ` · ${E.place(state).name}` : ''}</div><h3>${escape(h.title)}</h3><p>${escape(h.text)}</p>${h.changes.length ? `<div class="changes">${changeChips(h.changes)}</div>` : ''}</div></article>`).join('')}</div><div class="feed-footnote">${playing && !state.pending ? 'События появляются сами. Можно просто смотреть.' : state.pending ? 'В жизни наступила важная развилка.' : 'Летопись продолжится, когда вы снимете паузу.'}</div></section>`;
+    const years=new Map(),entryIds=new Map();
+    for(let i=state.history.length-1;i>=0;i--){
+      const entry=state.history[i];
+      if(!years.has(entry.age)){
+        if(years.size===6)break;
+        years.set(entry.age,[]);
+      }
+      years.get(entry.age).push(entry);
+      entryIds.set(entry,i);
+    }
+    const routine=entry=>entry.routine||['observation','season','training'].includes(entry.kind);
+    const renderEntry=h=>`<article data-entry="event-${entryIds.get(h)}" class="live-entry ${['news','world','saga'].includes(h.kind)?'city-news':''}"><div class="live-date"><small>${E.seasons[h.season]}</small></div><div class="live-story"><div class="live-tag">${kinds[h.kind]||'Жизнь'}</div><h3>${escape(h.title)}</h3><p>${escape(h.text)}</p>${h.changes.length?`<div class="changes">${changeChips(h.changes)}</div>`:''}</div></article>`;
+    const yearLogs=Array.from(years,([age,entries])=>{
+      const news=entries.filter(entry=>!routine(entry));
+      const headlines=new Set(news.slice(0,4));
+      if(!headlines.size)headlines.add(entries[0]);
+      const major=entries.filter(entry=>headlines.has(entry));
+      const rest=entries.filter(entry=>!headlines.has(entry));
+      return `<section class="life-year"><header data-entry="year-${age}"><strong>${age} ${ageWord(age)}</strong><span>${1492+age} ЛД</span></header>
+        ${major.map(renderEntry).join('')}${rest.length?`<details data-life-year="${age}"><summary data-entry="rest-${age}">Остальные записи года · ${rest.length}</summary>${rest.map(renderEntry).join('')}</details>`:''}</section>`;
+    }).join('');
+    return `<section class="live-chronicle"><div class="feed-heading"><div><h3>Живая летопись</h3><p>${state.age < 16 ? E.place(state).name : `${C.paths[state.path].name} · ${E.place(state).name}`}</p></div><button data-tab="chronicle" class="text-button">Вся жизнь</button></div><div class="live-feed" tabindex="0" aria-label="Годы жизни, новые сверху">${yearLogs}</div></section>`;
   }
   function miniHistory() {
     return `<section class="recent-history"><div class="section-title"><h3>Строки летописи</h3><button data-tab="chronicle" class="text-button">Вся история</button></div>${state.history.slice(-3).reverse().map(h => `<div class="history-line"><span>${h.age} л.</span><p><strong>${escape(h.title)}</strong><small>${escape(h.text)}</small></p></div>`).join('')}</section>`;
   }
   function lifeView() {
     if (!state.alive) return endView();
-    return `${timeBar()}${eventCard()}${focusPanel()}${liveFeed()}${carePanel()}${nextBar()}`;
+    const thread=E.lifeThread(state);
+    return `${timeBar()}${eventCard()}${thread?`<p class="life-thread">${escape(thread)}</p>`:''}${focusPanel()}${liveFeed()}${carePanel()}${nextBar()}`;
   }
   function pathsView() {
     return `${timeBar()}<section class="page-section">${CV.workMenu()}<p class="eyebrow">НЕ ОДНА ЛЕСТНИЦА ВВЕРХ</p><h2>Работа и жизненный путь</h2><p class="muted">${state.age>=16?`Сейчас: ${E.job(state)}. Менять работу можно раз в сезон.`:'Первую работу предложат в 16 лет. До этого можно учиться и развивать навыки.'}</p><div class="paths-grid">${Object.entries(C.paths).map(([id, p]) => {
@@ -194,11 +216,12 @@
     const sidebarScroll=document.querySelector('.identity')?.scrollTop||0;
     const openDetails = new Map(Array.from(document.querySelectorAll('details[class]')).map(d => [d.className, d.open]));
     const oldFeed = document.querySelector('.live-feed');
+    const openYears = Array.from(oldFeed?.querySelectorAll('details[open]')||[],d=>d.dataset.lifeYear);
     const wasReading = oldFeed && document.activeElement === oldFeed;
     let feedPosition = null;
     if (oldFeed?.scrollTop > 20) {
       const top = oldFeed.getBoundingClientRect().top;
-      const anchor = Array.from(oldFeed.children).find(entry => entry.getBoundingClientRect().bottom > top + 1);
+      const anchor = Array.from(oldFeed.querySelectorAll('[data-entry]')).find(entry => entry.getClientRects().length&&entry.getBoundingClientRect().bottom > top + 1);
       if (anchor) feedPosition = { index: anchor.dataset.entry, offset: anchor.getBoundingClientRect().top - top };
     }
     $('main').className = 'game-layout';
@@ -216,9 +239,10 @@
     if(tab==='chronicle')document.querySelector('.filter-list').insertAdjacentHTML('beforeend',[['world','Мир'],['people','Люди'],['hobbies','Увлечения']].map(([id,name])=>`<button data-filter="${id}" class="focus ${chronicleFilter===id?'selected':''}">${name}</button>`).join(''));
     for (const d of document.querySelectorAll('details[class]')) if (openDetails.has(d.className)) d.open = openDetails.get(d.className);
     const feed = document.querySelector('.live-feed');
+    if(feed)for(const year of openYears){const details=feed.querySelector(`details[data-life-year="${year}"]`);if(details)details.open=true;}
     if (feed && feedPosition) {
       const anchor = feed.querySelector(`[data-entry="${feedPosition.index}"]`);
-      if (anchor) feed.scrollTop += anchor.getBoundingClientRect().top - feed.getBoundingClientRect().top - feedPosition.offset;
+      if (anchor?.getClientRects().length) feed.scrollTop += anchor.getBoundingClientRect().top - feed.getBoundingClientRect().top - feedPosition.offset;
     }
     if (feed && wasReading) feed.focus({ preventScroll: true });
     const next = $('next');
@@ -241,7 +265,7 @@
   }
   function completeStep(from,decision) {
     if(!state.alive){playing=false;tab='life';}
-    if(E.isRomance(state.pending)||E.isCareerEvent(state.pending)){tab='life';window.scrollTo(0,0);}
+    if(E.isRomance(state.pending)||E.isCareerEvent(state.pending)||E.isLifeThread(state.pending)){tab='life';window.scrollTo(0,0);}
     save();render();showLifeUpdate(from,decision);
   }
   function advanceLife() {
@@ -327,13 +351,12 @@
   $('modal').addEventListener('close',()=>{lastTick=Date.now();});
   $('help').addEventListener('click', () => queueMicrotask(() => {
     const body=$('modal-body');
-    body.querySelector('.eyebrow').textContent='СВОЁ ДЕЛО · v0.8.1';
     body.querySelector('h2').insertAdjacentHTML('afterend','<p>Предложение о новом деле может появиться в летописи после знакомства, занятия, работы или события в мире. Приглашения редкие. Можно принять предложение сразу или открыть каталог «Работа → Своё дело» позднее.</p>');
     body.querySelector('h2').insertAdjacentHTML('afterend','<p>Во вкладке «Хозяйство» — кредиты, залоги, земля, неволя и трудовое хозяйство. В суровом режиме обычный долг растёт на 4% в сезон, лечение дороже, зимой выше расходы. Кредитные договоры имеют собственные ставки и сроки. Кабальный договор при просрочке может ограничить свободу до отработки долга.</p><p>Публичные дома находятся в городах и доступны с 18 лет, во вкладке «Спорт и дела». В летописи нет подробных интимных сцен. Все новые состояния сохраняются вместе с жизнью.</p>');
     body.querySelector('h2').insertAdjacentHTML('afterend','<p>Во вкладке «Дороги» можно выбрать деревню или город. Переезд проходит через подготовку, дорогу, жильё и первые местные дела. С близкими, оставшимися дома, доступны письма.</p><p>Во вкладке «Гильдии» — восемь объединений, до двух членств одновременно. У каждого четыре связанных поручения, свои ранги и взносы. В городские дома нужно приехать лично.</p><p>Во вкладке «Спорт и дела» — шесть спортивных занятий, состязания и рискованные заработки. Подозрения могут привести к штрафу или заключению. В тюрьме время идёт, срок заканчивается сам; можно подать апелляцию. Старые сохранения обновляются при загрузке.</p>');
     body.querySelector('h2').insertAdjacentHTML('afterend','<p>Во вкладке «Люди» — близкие и знакомые со своими мечтами, характерами и историей. Встреча с каждым человеком доступна раз за сезон. Теплота и доверие меняются отдельно; общие интересы помогают сближаться.</p><p>Во вкладке «Увлечения» можно выбрать до двух занятий. Они развиваются сами. Спокойный ритм бесплатен; серьёзная практика требует больше свободного времени и иногда материалов. Кружки дают знакомства, а опыт — личные проекты.</p><p>Мировые истории развиваются в несколько стадий. Они по-разному влияют на еду, топливо, редкие товары, доставку, обучение и работу. Текущие цены и действующие истории видны во вкладке «Мир». Это вымышленные события вашей истории Фаэруна.</p>');
   }));
-  $('help').onclick = () => openModal(`<p class="eyebrow">СВОЁ ДЕЛО · v0.8</p><h2>Жизнь идёт сама.</h2><p>После карточки рождения время запускается по кнопке «Начать жизнь». В детстве одна полоска — год, после 16 лет — два месяца. Записи по-прежнему появляются каждый месяц. Есть пауза, скорости 2× и 4×.</p><p>Городские вести, рабочие дни, встречи, смена погоды и маленькие события появляются в летописи без кнопок. Большие истории и личные планы продолжаются, даже когда вы заняты другим.</p><p>На важных развилках время ждёт ответа. В режиме «Наблюдать» персонаж принимает обычные решения сам. Предложение встречаться ждёт вашего ответа.</p><p>Выбирайте основное занятие на вкладке «Жизнь». С 6 лет оно даёт прибавку к навыкам каждый год, а с 16 — каждый сезон. С 7 лет можно обратиться в школу или мастерскую. Платная учёба расходует семейный запас. Навыки и знакомства влияют на предложения первой работы в 16 лет. В разделе «Работа → Своё дело» есть отдельные карьеры с затратами, связями и главами. Они развиваются вместе с обычной жизнью. «Пропустить месяц» ускоряет ожидание, пользоваться этой кнопкой не обязательно.</p><p>Во время просмотра других разделов жизнь продолжается. На паузе, в открытом диалоге и скрытой вкладке часы стоят. В проверках: d20 + навык / 10. Натуральная 1 — неудача, 20 — успех; стиль от 20 помогает на светских проверках.</p><p>Клавиши 1–9 — ответ, пробел — пауза. Сохранение автоматическое, есть перенос JSON. Сохранения 0.1 и 0.2 обновляются при загрузке.</p><div class="modal-actions"><button class="button secondary" data-do="import">Загрузить сохранение</button></div><p class="muted small">Неофициальная авторская игра в Забытых Королевствах. Игровые частоты, экономика и сюжеты — собственная модель.</p>`);
+  $('help').onclick = () => openModal(`<p class="eyebrow">НИТИ СУДЬБЫ · v0.9.0</p><h2>Жизнь идёт сама.</h2><p>После карточки рождения время запускается по кнопке «Начать жизнь». Одна полоска — год жизни. После 16 лет события продолжаются помесячно. В летописи можно раскрыть остальные записи каждого года. Есть пауза, скорости 2× и 4×.</p><p>Городские вести, рабочие дни, встречи, смена погоды и маленькие события появляются в летописи без кнопок. Большие истории и личные планы продолжаются, даже когда вы заняты другим.</p><p>На важных развилках время ждёт ответа. В режиме «Наблюдать» персонаж принимает обычные решения сам. Предложение встречаться ждёт вашего ответа.</p><p>Выбирайте основное занятие на вкладке «Жизнь». С 6 лет оно помогает освоить основы. После 16 лет опыт начисляется по сезонам. Чем выше навык, тем больше времени занимает рост. С 7 лет можно обратиться в школу или мастерскую. Платная учёба расходует семейный запас. Навыки и знакомства влияют на предложения первой работы в 16 лет. В разделе «Работа → Своё дело» есть отдельные карьеры с затратами, связями и главами. Они развиваются вместе с обычной жизнью. «Пропустить месяц» ускоряет ожидание, пользоваться этой кнопкой не обязательно.</p><p>Во время просмотра других разделов жизнь продолжается. На паузе, в открытом диалоге и скрытой вкладке часы стоят. В проверках: d20 + навык / 10. Натуральная 1 — неудача, 20 — успех; стиль от 20 помогает на светских проверках.</p><p>Клавиши 1–9 — ответ, пробел — пауза. Сохранение автоматическое, есть перенос JSON. Сохранения 0.1 и 0.2 обновляются при загрузке.</p><div class="modal-actions"><button class="button secondary" data-do="import">Загрузить сохранение</button></div><p class="muted small">Неофициальная авторская игра в Забытых Королевствах. Игровые частоты, экономика и сюжеты — собственная модель.</p>`);
   $('import-file').onchange = async ev => {
     const file = ev.target.files[0]; if (!file) return;
     try {

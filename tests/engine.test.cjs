@@ -178,7 +178,7 @@ test('version 0.1 saves migrate without silently making old everyday choices', (
   for (const key of ['month','clock','nextDecisionTurn','world','backgroundQueue','newsSeen','ambientRecent','lastNews']) delete s[key];
   for (const h of s.history) { delete h.month; delete h.clock; }
   const migrated = E.importSave(E.exportSave(s));
-  assert.equal(migrated.version, 9); assert.equal(migrated.pending, null);
+  assert.equal(migrated.version, 10); assert.equal(migrated.pending, null);
   assert.equal(migrated.money, money); assert.equal(migrated.style, style); assert.equal(migrated.rng, rng);
   assert.equal(migrated.history.at(-1).kind, 'observation');
   assert.equal(E.tick(migrated), true);
@@ -186,7 +186,7 @@ test('version 0.1 saves migrate without silently making old everyday choices', (
 });
 
 test('a child can practice immediately and keep studying between decisions',()=>{
-  const s=E.create({seed:321,sex:'female',wealth:'middle',origin:'artisan',place:'pinehollow'});
+  const s=E.create({seed:323,sex:'female',wealth:'middle',origin:'artisan',place:'pinehollow'});
   while(s.age<6){resolve(s);E.tick(s);}
   assert.equal(E.setFocus(s,'magic'),true);
   const before=s.skills.arcana;

@@ -15,12 +15,14 @@
 .feed-heading p { color:var(--muted); font-size:13px; margin-top:3px; }
 .feed-heading .text-button { flex-shrink:0; }
 .live-feed { height:610px; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:var(--strong-line) var(--panel); }
-.live-entry { display:grid; grid-template-columns:44px minmax(0,1fr); gap:16px; padding:15px 21px 16px 17px; border-bottom:1px solid var(--line); }
-.live-entry.latest { background:linear-gradient(120deg,var(--soft-wash),transparent); }
-.live-entry.city-news { border-left:3px solid var(--accent-line); padding-left:14px; background:var(--soft-wash); }
+.life-year { border-bottom:1px solid var(--line); }
+.life-year>header { display:flex; align-items:center; gap:12px; padding:10px 20px; color:var(--muted); font-size:12px; background:var(--raised); }
+.life-year>header strong { color:var(--gold); font:18px var(--serif); }
+.life-year>details>summary { cursor:pointer; padding:9px 20px; font-size:12px; color:var(--gold); }
+.life-year>details[open] { background:var(--panel); }
+.live-entry { display:grid; grid-template-columns:48px minmax(0,1fr); gap:12px; padding:12px 21px 13px 17px; border-bottom:1px solid var(--line); }
+.live-entry.city-news { border-left:3px solid var(--accent-line); padding-left:14px; }
 .live-date { text-align:center; padding-top:2px; color:var(--gold); }
-.live-date strong { display:block; font:23px/1.15 var(--serif); font-weight:400; }
-.live-date span { display:block; font-size:12px; color:var(--muted); }
 .live-date small { display:block; font-size:11px; color:var(--muted); margin-top:3px; }
 .live-tag { font-size:10px; text-transform:uppercase; letter-spacing:1.3px; color:var(--muted); margin-bottom:4px; }
 .city-news .live-tag { color:var(--gold); }
@@ -28,7 +30,7 @@
 .live-story p { max-width:78ch; margin-top:6px; font:15px/1.6 var(--serif); color:var(--prose); }
 .live-story .changes { margin-top:8px; }
 .live-story .change { font-size:11px; }
-.feed-footnote { padding:10px 20px; font-size:12px; border-top:1px solid var(--line); color:var(--muted); }
+.life-thread { margin-bottom:15px; padding:10px 14px; border-left:2px solid var(--accent-line); background:var(--soft-wash); color:var(--prose); font-size:14px; }
 .activity-panel { margin:22px 0 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:16px 0; }
 .activity-panel>summary { color:var(--gold); font-size:15px; cursor:pointer; }
 .activity-panel>summary>span { display:block; margin:4px 0 0 17px; color:var(--muted); font-size:13px; }
@@ -69,11 +71,10 @@
   .live-feed { height:530px; }
   .live-entry { grid-template-columns:36px minmax(0,1fr); gap:10px; padding:13px 14px 14px 11px; }
   .live-entry.city-news { padding-left:8px; }
-  .live-date strong { font-size:21px; }
   .live-date small { font-size:10px; }
   .live-tag { letter-spacing:1.2px; }
   .live-story h3 { font-size:17px; }
-  .feed-footnote { padding:9px 14px; }
+  .life-year>header,.life-year>details>summary { padding-left:14px; }
   .activity-panel>summary { font-size:14px; }
   .next-bar { align-items:flex-start; }
   .next-bar>div { max-width:48%; }

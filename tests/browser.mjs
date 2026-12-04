@@ -97,9 +97,15 @@ try {
   assert.equal(await evaluate(`document.querySelector('[data-practice]').disabled`),true);
   await click('#next');assert.match(await evaluate(`document.querySelector('#event-title').textContent`),/учиться/);
   await click('[data-choice="0"]');
-  for(let age=8;age<=10;age++)await click('#next');
+  for(let age=8;age<=10;age++){
+    await click('#next');
+    if(await evaluate(`Fate.isLifeThread(JSON.parse(localStorage.getItem('faerun-fate-v1')).pending)`))await click('[data-choice="1"]');
+  }
   await click('[data-choice="0"]');
-  for(let age=11;age<=16;age++)await click('#next');
+  for(let age=11;age<=16;age++){
+    await click('#next');
+    if(await evaluate(`Fate.isLifeThread(JSON.parse(localStorage.getItem('faerun-fate-v1')).pending)`))await click('[data-choice="1"]');
+  }
   assert.ok((await evaluate(`document.querySelector('#event-title').textContent`)).includes('Собственное'));
   await click('[data-choice="0"]');
   await screenshot('desktop-life.png');
@@ -295,11 +301,33 @@ try {
   await click('#acknowledge');
   await click('[data-tab="paths"]');await click('[data-tab="careers"]');
   assert.match(await evaluate(`document.querySelector('.career-overview').textContent`),/Пасечник/);
+  const riverMother=await evaluate(`(()=>{
+    const s=Fate.create({seed:2,wealth:'destitute',origin:'farm',place:'millbrook',species:'human',harsh:false});
+    for(let i=0;i<60&&!Fate.isLifeThread(s.pending);i++){
+      if(s.pending)Fate.observeDecision(s);else Fate.tick(s);
+    }
+    if(!Fate.isLifeThread(s.pending))throw new Error('River event did not appear');
+    localStorage.setItem('faerun-fate-v1',Fate.exportSave(s));
+    return s.people.find(person=>person.id==='parent-a').name;
+  })()`);
+  await cdp('Page.reload');await until(`!!document.querySelector('#continue')`);await click('#continue');await click('[data-play]');
+  assert.match(await evaluate(`document.querySelector('#event-title').textContent`),/пристань/);
+  assert.ok((await evaluate(`document.querySelector('.event-prose').textContent`)).includes(riverMother));
+  assert.equal(await evaluate(`document.querySelectorAll('[data-choice]').length`),2);
+  await click('[data-choice="0"]');await click('#acknowledge');
+  assert.match(await evaluate(`document.querySelector('.life-thread').textContent`),/помогать семье до 13 лет/);
+  assert.ok(await evaluate(`document.querySelector('[data-enroll]').disabled`));
+  const openYear=await evaluate(`document.querySelector('.life-year details').dataset.lifeYear`);
+  await click('.life-year details summary');
+  await click('#next');
+  assert.ok(await evaluate(`document.querySelector('details[data-life-year="${openYear}"]').open`));
+  assert.equal(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),true);
+  await screenshot('mobile-river-chronicle.png');
   await click('#help');assert.equal(await evaluate(`document.querySelector('#modal').open`),true);await click('#close-modal');
   await click('#home');await screenshot('mobile-intro.png');
   assert.equal(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),true,'Intro fits 320px');
   assert.deepEqual(errors,[]);
-  const report={passed:true,checks:['automatic life and rare decisions','people and hobbies','save transfer','observer mode','ten settlements','full village-to-city move','letters to family at home','eight guilds and first assignment','six sports and contest limit','six shady deals','sentence, appeal and timed release','credit and repayment','land and ownership/emancipation','adult city venues','captivity, help and ransom','all ten views at 390px and 320px','school restrictions and family labor','family debt and debt bondage','a named friend offer starts a career at 320px','help'],errors};
+  const report={passed:true,checks:['automatic life and rare decisions','people and hobbies','save transfer','observer mode','ten settlements','full village-to-city move','letters to family at home','eight guilds and first assignment','six sports and contest limit','six shady deals','sentence, appeal and timed release','credit and repayment','land and ownership/emancipation','adult city venues','captivity, help and ransom','all ten views at 390px and 320px','school restrictions and family labor','family debt and debt bondage','a named friend offer starts a career at 320px','river crisis and expandable years at 320px','help'],errors};
   await writeFile(path.join(qa,'browser-result.json'),JSON.stringify(report,null,2));
   console.log(JSON.stringify(report));
   await cdp('Browser.close');

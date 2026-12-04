@@ -32,13 +32,13 @@
     hero: { name: 'Герой', icon: '✦', income: 49, expense: 23, skill: 'combat', need: { hero: true }, text: 'Имя, за которым идут люди. Слава не даёт иммунитета к ошибкам.' }
   };
   const foci = {
-    balance: { name: 'Обычная жизнь', text: 'Работа в спокойном темпе: навык профессии +2; здоровье +1; душевные силы +1.', income: 1, health: 1, spirit: 1 },
-    work: { name: 'Работа', text: 'Доход ×1,25; профессиональный навык +3; силы −2.', income: 1.25, health: -2 },
-    craft: { name: 'Ремесло', text: 'Ремесло +5; доход ×0,9.', skill: 'craft', gain: 5, income: .9 },
-    combat: { name: 'Тренировки', text: 'Бой +5; доход ×0,85; силы −1.', skill: 'combat', gain: 5, income: .85, health: -1 },
-    study: { name: 'Учёба', text: 'Грамота +6; доход ×0,8.', skill: 'letters', gain: 6, income: .8 },
-    magic: { name: 'Магия', text: 'Магия +5 за 4 зм; без денег доступно самообучение +1. Доход ×0,8.', skill: 'arcana', gain: 5, cost: 4, income: .8 },
-    society: { name: 'Свет и близкие', text: 'Обаяние +4; связи +3; душевные силы +3. Доход ×0,85.', skill: 'society', gain: 4, support: 3, spirit: 3, income: .85 },
+    balance: { name: 'Обычная жизнь', text: 'Обычное жалованье. Работа учит основам профессии до навыка 25.', income: 1, spirit: 1 },
+    work: { name: 'Работа', text: 'Доход ×1,25, здоровье −2 за сезон. Рабочий опыт растёт до навыка 38.', income: 1.25, health: -2 },
+    craft: { name: 'Ремесло', text: 'Практика ремесла, доход ×0,9.', skill: 'craft', gain: 3, income: .9 },
+    combat: { name: 'Тренировки', text: 'Практика боя, доход ×0,85 и здоровье −1 за сезон.', skill: 'combat', gain: 3, income: .85, health: -1 },
+    study: { name: 'Учёба', text: 'Занятия грамотой, доход ×0,8.', skill: 'letters', gain: 4, income: .8 },
+    magic: { name: 'Магия', text: 'Урок магии стоит 4 зм, когда даёт новый опыт. Бесплатное самообучение развивает основы до 30. Доход ×0,8.', skill: 'arcana', gain: 3, cost: 4, income: .8 },
+    society: { name: 'Свет и близкие', text: 'Практика обаяния, связи +2 и душевные силы +3 за сезон. Доход ×0,85.', skill: 'society', gain: 3, support: 2, spirit: 3, income: .85 },
     rest: { name: 'Отдых', text: 'Здоровье +6; душевные силы +5. Доход ×0,6.', health: 6, spirit: 5, income: .6 }
   };
   const education = {

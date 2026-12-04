@@ -9,6 +9,13 @@
     male: 'Алар Альден Арен Арвен Бран Бреннор Валлен Варен Велан Верин Гаррик Дарен Дориан Дэйн Ивен Иллар Кай Кеван Кест Корвин Лоркан Лукар Марек Меррен Нолан Орен Орин Рейвар Рен Рив Рилан Рош Роуэн Сайлас Солен Сорен Тавин Торен Ульрик Фарен Элрик Эш Ярвин'.split(' ')
   };
   const roles = { guardian:'Родитель', friend:'Друг детства', mentor:'Наставник', rival:'Соперник', interest:'Знакомство', partner:'Партнёр', former:'Бывший партнёр', child:'Ребёнок', club:'Знакомство по увлечению',guild:'Товарищ по гильдии',sport:'Знакомство по спорту' };
+  const parentsWork = {
+    poor:['Подённая работа на рынке','Работа у возчиков'],
+    farm:['Продажа овощей','Работа на арендованных полях'],
+    artisan:['Работа в мастерской','Мастер по дереву'],
+    merchant:['Учёт товаров','Торговля с караванами'],
+    noble:['Управление семейными землями','Служба при дворе']
+  };
   const partner = s => s.flags.partner === null ? null : s.people.find(n => n.name === s.flags.partner && n.alive) || null;
   const roleName = n => n.id==='parent-a'?'Мама':n.id==='parent-b'?'Папа':
     ({friend:['Подруга детства','Друг детства'],mentor:['Наставница','Наставник'],rival:['Соперница','Соперник'],partner:['Девушка','Парень'],former:['Бывшая девушка','Бывший парень'],child:['Дочь','Сын']})[n.role]?.[n.sex==='female'?0:1] || roles[n.role];
@@ -36,6 +43,9 @@
     const legacy=s.version<6;
     s.people.push(npc(s,c,'parent-a',legacy?'Мира':null,'guardian',older,0,null,'female'));
     s.people.push(npc(s,c,'parent-b',legacy?'Арен':null,'guardian',older+3,0,null,'male'));
+    const [motherWork,fatherWork]=parentsWork[s.origin];
+    s.people[0].job=c.place(s).type==='village'?'Работа с грузами у пристани':motherWork;
+    s.people[1].job=fatherWork;
     s.people.push(npc(s,c,'tavi',legacy?'Тави':null,'friend',0,6));
     s.people.push(npc(s,c,'iven',legacy?'Ивен':null,'mentor',older+9,10,'carving'));
     s.people.push(npc(s,c,'sera',legacy?'Сэра':null,'rival',1,16));
@@ -134,7 +144,7 @@
         title='Собственные открытия';text=`${n.name} приносит новую историю об учёбе и занятиях. Вы замечаете, как меняются вопросы и интересы.`;n.goalProgress=cap(n.goalProgress+5);n.trust=cap(n.trust+1);
       } else if (age<16) {
         title='Вместе взрослеть';text=`${n.name} делится небольшой удачей и планами на время после учёбы. Ваши интересы совпадают не во всём.`;n.affection=cap(n.affection+1);
-      } else if (roll<(n.trait==='ambitious'?.38:.28)) {
+      } else if (roll<(n.trait==='ambitious'?.38:.28) && !c.fixedJob(s,n)) {
         n.stage=Math.min(3,n.stage+1);n.job=['Помощник в мастерской','Самостоятельная работа','Ведёт своё дело','Обучает других'][n.stage];
         title='Новый шаг в работе';text=`${n.name}: ${n.job.toLowerCase()}. На перемену ушло больше времени, чем хотелось, но сегодня есть повод отметить её.`;n.stress=cap(n.stress-3);
       } else if (roll<.5&&!n.goalDone) {
@@ -150,7 +160,7 @@
       } else {
         title='Вечер знакомых историй';text=`${n.name} заходит поговорить. Вы вспоминаете недавние перемены и замечаете, что о некоторых вещах стали думать по-разному.`;n.trust=cap(n.trust+1);
       }
-      memory(s,n,text);c.record(s,`${n.name}: ${title.toLowerCase()}`,text,'person');
+      memory(s,n,text);c.record(s,`${n.name}: ${title.toLowerCase()}`,text,'person',[],true);
     }
   }
   function hobbies(s,c) {
@@ -166,10 +176,12 @@
     const boost=s.sagas.some(a=>X.arcs.find(d=>d.id===a.id).hobby===id)?2:0;
     const gain=(devoted&&afford?5:3)+boost;
     h.progress[id]=cap(before+gain);
-    const effects={spirit:2};if(def.skill==='support')effects.support=1;else effects[def.skill]=1;
+    const effects={spirit:1};
+    if(def.skill==='support')effects.support=s.support<65?1:0;
+    else effects[def.skill]=c.passiveGain(s,def.skill,1,18);
     if(id==='fashion')effects.style=1;
     const changes=c.apply(s,effects);
-    c.record(s,`${def.name}: время для себя`,c.pick(s,def.scenes)+(devoted&&!afford?' Сегодня вы обошлись подручными средствами.':''),'hobby',changes);
+    c.record(s,`${def.name}: время для себя`,c.pick(s,def.scenes)+(devoted&&!afford?' Сегодня вы обошлись подручными средствами.':''),'hobby',changes,true);
     if(before<12&&h.progress[id]>=12&&!h.clubMet.includes(id)) {
       h.clubMet.push(id);
       if(s.people.length<12) {
@@ -322,6 +334,6 @@
       n.role==='child'||(n.role==='guardian'&&s.roads.housing==='family')||
       (s.relationship.sharedHome&&partner(s)===n)));
   }
-  const api={data:X,roles,sexes,roleName,chooseName,partner,household,romanceEvent,romanceEligible,offer,resolveRomance,personEvent,resolvePerson,initialize,sync,meet,tick,modifiers,startSaga,hobbyLock,setHobby,interactions,interactionCost,interactionLock,interact,valid};
+  const api={data:X,roles,sexes,roleName,chooseName,partner,household,romanceEvent,romanceEligible,offer,resolveRomance,personEvent,resolvePerson,initialize,sync,meet,memory,tick,modifiers,startSaga,hobbyLock,setHobby,interactions,interactionCost,interactionLock,interact,valid};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.FateLiving=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
