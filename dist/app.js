@@ -308,6 +308,10 @@
     if (b.dataset.do) doAction(b.dataset.do);
   });
   $('home').onclick = () => { intro = true; playing = false; render(); };
+  $('settings').onclick = () => {
+    openModal(window.FateTheme.panel());
+    window.FateTheme.bind($('modal-body').querySelector('.appearance-settings'));
+  };
   $('close-modal').onclick = () => $('modal').close();
   $('modal').addEventListener('close',()=>{lastTick=Date.now();});
   $('help').addEventListener('click', () => queueMicrotask(() => {

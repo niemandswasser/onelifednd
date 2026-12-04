@@ -33,6 +33,36 @@ try {
   await cdp('Page.navigate',{url:base});await until(`!!document.querySelector('#birth-form')`);
   await evaluate(`localStorage.clear()`);await cdp('Page.reload');await until(`!!document.querySelector('#birth-form')`);
   await screenshot('desktop-intro.png');
+  await click('#settings');
+  assert.equal(await evaluate(`document.querySelectorAll('#modal[open] [name="palette"]').length`),7);
+  const surfaces=new Set();
+  for(const tone of ['dark','light']){
+    await click(`[name="tone"][value="${tone}"]`);
+    for(const palette of ['faerun','raycast','ayu','dracula','linear','oscurange','rose-pine']){
+      await click(`[name="palette"][value="${palette}"]`);
+      const current=await evaluate(`(()=>{const root=document.documentElement;
+        const colors=getComputedStyle(root);
+        const rgb=hex=>hex.slice(1).match(/.{2}/g).map(x=>Number.parseInt(x,16)/255);
+        const lum=hex=>rgb(hex).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+        const ratio=(a,b)=>{const [lighter,darker]=[lum(a),lum(b)].sort((x,y)=>y-x);return (lighter+.05)/(darker+.05);};
+        const val=key=>colors.getPropertyValue(key).trim();
+        return {palette:root.dataset.palette,tone:colors.colorScheme,surface:val('--bg'),
+          contrast:ratio(val('--accent'),val('--on-accent')),textContrast:ratio(val('--bg'),val('--ink'))};
+      })()`);
+      assert.equal(current.palette,palette);assert.equal(current.tone,tone);
+      assert.ok(current.contrast>=4.5,`Primary action contrast for ${palette} / ${tone}`);
+      assert.ok(current.textContrast>=4.5,`Text contrast for ${palette} / ${tone}`);
+      surfaces.add(current.surface);
+    }
+  }
+  assert.equal(surfaces.size,14);
+  await screenshot('desktop-settings-light.png');
+  await click('#close-modal');
+  await cdp('Page.reload');await until(`!!document.querySelector('#birth-form')`);
+  assert.deepEqual(await evaluate(`[document.documentElement.dataset.palette,document.documentElement.dataset.tone]`),['rose-pine','light']);
+  await click('#settings');
+  assert.equal(await evaluate(`document.querySelector('[name="palette"]:checked').value`),'rose-pine');
+  await click('[name="palette"][value="faerun"]');await click('[name="tone"][value="dark"]');await click('#close-modal');
   await evaluate(`document.querySelector('.birth-details').open=true;document.querySelector('#name').value='Лиора';document.querySelector('#seed').value='55201';document.querySelector('#origin').value='merchant';document.querySelector('#species').value='human'`);
   await evaluate(`document.querySelector('#sex').value='female';document.querySelector('#wealth').value='comfortable';document.querySelector('#place').value='pinehollow'`);
   await click('.birth-button');await until(`!!document.querySelector('#start-life')`);
@@ -41,6 +71,12 @@ try {
   await until(`document.querySelector('.birth-portrait').naturalWidth>0`);
   await screenshot('desktop-birth-v6.png');
   await click('#start-life');await until(`!!document.querySelector('.live-feed')`);
+  await click('#settings');
+  const lifeBeforeTheme=await evaluate(`localStorage.getItem('faerun-fate-v1')`);
+  await click('[name="palette"][value="ayu"]');await click('[name="tone"][value="light"]');
+  assert.equal(await evaluate(`localStorage.getItem('faerun-fate-v1')`),lifeBeforeTheme);
+  await click('#close-modal');await screenshot('desktop-life-ayu-light.png');
+  await click('#settings');await click('[name="palette"][value="faerun"]');await click('[name="tone"][value="dark"]');await click('#close-modal');
   assert.ok(await evaluate(`!!document.querySelector('main .game-menu')&&!document.querySelector('header nav')`));
   assert.equal(await evaluate(`document.querySelector('[data-play]').getAttribute('aria-pressed')`),'true','Time starts after the birth card');
   assert.equal(await evaluate(`document.querySelectorAll('[data-choice]').length`),0,'Birth requires no artificial choice');
@@ -191,6 +227,10 @@ try {
     for(const t of ['paths','world','chronicle','people','hobbies','settlements','guilds','activities','economy']){await click(`[data-tab="${t}"]`);assert.equal(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),true,`${t} fits ${width}px`);if(width===390&&['people','hobbies','activities','economy'].includes(t))await screenshot(`mobile-${t}-v5.png`);}
     await click('[data-tab="life"]');
   }
+  await click('#settings');await click('[name="palette"][value="dracula"]');
+  assert.equal(await evaluate(`document.querySelector('#modal').scrollWidth<=document.querySelector('#modal').clientWidth`),true);
+  await screenshot('mobile-settings-dracula.png');
+  await click('#close-modal');
   // A poor household sees the available routes and the reason paid school is closed.
   await evaluate(`(()=>{const s=Fate.create({seed:321,wealth:'destitute',origin:'poor',place:'baldur'});while(s.age<7){if(s.pending)Fate.choose(s,0);else Fate.tick(s);}localStorage.setItem('faerun-fate-v1',Fate.exportSave(s));})()`);
   await cdp('Page.reload');await until(`!!document.querySelector('#continue')`);await click('#continue');await click('[data-play]');

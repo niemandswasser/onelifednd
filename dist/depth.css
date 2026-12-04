@@ -1,21 +1,21 @@
 .header nav { min-width:0; gap:23px; overflow-x:auto; scrollbar-width:thin; }
 .header nav button { flex-shrink:0; }
 .temperament { display:flex; flex-wrap:wrap; gap:5px; justify-content:center; margin-top:14px; }
-.temperament span { border:1px solid #454d37; border-radius:3px; padding:2px 6px; font-size:12px; color:var(--muted); }
+.temperament span { border:1px solid var(--line); border-radius:3px; padding:2px 6px; font-size:12px; color:var(--muted); }
 .people-grid,.hobbies-grid,.saga-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin-top:28px; }
 .person-card,.hobby-card,.saga-card { border:1px solid var(--line); background:var(--panel); border-radius:4px; padding:25px; min-width:0; }
 .person-head { display:flex; align-items:center; gap:14px; }
-.person-initial { flex:0 0 46px; height:50px; border:1px solid #626648; color:var(--gold); display:grid; place-items:center; font:29px var(--serif); background:#262e20; }
+.person-initial { flex:0 0 46px; height:50px; border:1px solid var(--strong-line); color:var(--gold); display:grid; place-items:center; font:29px var(--serif); background:var(--raised); }
 .person-head h3 { font-size:27px; }
 .person-head p { font-size:13px; color:var(--muted); margin-top:5px; }
 .person-state { font-size:13px; color:var(--gold); padding:15px 0; border-bottom:1px solid var(--line); margin-bottom:16px; }
-.person-trait { color:#bfc8b3; font-size:15px; line-height:1.75; }
+.person-trait { color:var(--prose); font-size:15px; line-height:1.75; }
 .person-trait strong { color:var(--ink); font-weight:500; }
 .person-goal { margin-top:20px; }
 .person-goal>span,.person-work>span { font-size:12px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); }
 .person-goal p { font:20px/1.5 var(--serif); color:var(--gold-bright); margin-top:5px; }
-.goal-meter,.hobby-meter { height:4px; background:#34402c; margin-top:12px; }
-.goal-meter i,.hobby-meter i { display:block; height:100%; background:#aaa36f; }
+.goal-meter,.hobby-meter { height:4px; background:var(--track); margin-top:12px; }
+.goal-meter i,.hobby-meter i { display:block; height:100%; background:var(--gold); }
 .person-work { margin-top:20px; display:flex; flex-direction:column; }
 .person-work strong { font-size:15px; font-weight:500; margin:4px 0; }
 .person-work small { font-size:14px; color:var(--muted); }
@@ -23,23 +23,23 @@
 .relationship-meters>div { display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
 .relationship-meters span { font-size:12px; color:var(--muted); }
 .relationship-meters strong { font-size:14px; font-weight:400; margin-left:auto; }
-.relationship-meters>div>div { flex-basis:100%; height:3px; background:#35402e; }
-.relationship-meters i { display:block; height:100%; background:#95a77b; }
-.relationship-meters>div:last-child i { background:#b1987c; }
+.relationship-meters>div>div { flex-basis:100%; height:3px; background:var(--track); }
+.relationship-meters i { display:block; height:100%; background:var(--green); }
+.relationship-meters>div:last-child i { background:var(--warning); }
 .person-memory { font-size:14px; color:var(--muted); border-top:1px solid var(--line); padding-top:14px; }
-.person-memory summary { cursor:pointer; color:#c8cdba; }
+.person-memory summary { cursor:pointer; color:var(--prose); }
 .person-memory p { font:16px/1.75 var(--serif); margin-top:14px; }
 .person-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:20px; }
 .person-actions .button { font-size:13px; padding:8px 11px; }
 .person-card>.small { margin-top:15px; }
 .in-memory { opacity:.7; }
-.hobby-rhythm { margin:25px 0; padding:22px; background:#232b1e; border:1px solid #4d583c; border-radius:3px; }
+.hobby-rhythm { margin:25px 0; padding:22px; background:var(--raised); border:1px solid var(--line); border-radius:3px; }
 .hobby-rhythm h3 { font-size:23px; }
 .hobby-rhythm p { color:var(--muted); font-size:14px; line-height:1.7; margin-top:10px; }
 .hobby-rhythm .filter-list { margin-top:17px; }
 .hobby-rhythm .focus { font-size:14px; }
 .hobby-card { display:flex; flex-direction:column; align-items:flex-start; }
-.hobby-card.active { border-color:#a29565; background:linear-gradient(130deg,#2c3424,#1b231a); }
+.hobby-card.active { border-color:var(--accent-line); background:linear-gradient(130deg,var(--selected),var(--panel)); }
 .hobby-icon { font:32px var(--serif); color:var(--gold); margin-bottom:9px; }
 .hobby-card h3 { font-size:26px; }
 .hobby-card>p { font-size:15px; color:var(--muted); line-height:1.75; margin:14px 0 20px; flex:1; }
@@ -48,24 +48,24 @@
 .hobby-meter { width:100%; height:5px; margin:9px 0 13px; }
 .hobby-card>small { font-size:13px; color:var(--muted); }
 .hobby-card .button { width:100%; margin-top:21px; font-size:14px; }
-.hobby-project { border-top:1px solid var(--line); padding-top:16px; margin-top:20px; color:#c4cdb6; font:16px/1.7 var(--serif); }
+.hobby-project { border-top:1px solid var(--line); padding-top:16px; margin-top:20px; color:var(--prose); font:16px/1.7 var(--serif); }
 .world-expansion { padding:20px 0 30px; border-bottom:1px solid var(--line); margin-bottom:25px; }
 .world-expansion>h2 { font-size:34px; margin:15px 0 20px; }
 .world-expansion>.muted { font-size:15px; }
-.world-prices { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; padding:22px; border:1px solid var(--line); border-radius:3px; margin-top:25px; background:#1b231a; }
+.world-prices { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; padding:22px; border:1px solid var(--line); border-radius:3px; margin-top:25px; background:var(--panel); }
 .world-prices>div { display:flex; flex-direction:column; gap:8px; }
 .world-prices span { color:var(--muted); font-size:13px; }
 .world-prices strong { font:24px var(--serif); }
-.saga-card { border-top:2px solid #a68e60; }
+.saga-card { border-top:2px solid var(--accent-line); }
 .saga-card .eyebrow { font-size:10px; line-height:1.7; }
 .saga-card h3 { font-size:25px; line-height:1.35; margin-top:15px; }
-.saga-card p { color:#c4ccb7; font:18px/1.75 var(--serif); margin-top:17px; }
+.saga-card p { color:var(--prose); font:18px/1.75 var(--serif); margin-top:17px; }
 .saga-card small { display:block; font-size:12px; color:var(--muted); margin-top:18px; }
 .world-past { border-top:1px solid var(--line); padding:20px 0 0; margin-top:25px; color:var(--muted); font-size:14px; }
 .world-past summary { cursor:pointer; }
 .world-past>div { display:flex; flex-wrap:wrap; gap:9px; margin-top:15px; }
-.world-past span { padding:4px 9px; border:1px solid #3c4932; font-size:13px; }
-.live-entry:has(.live-tag[data-kind="saga"]) { border-left:3px solid #bca16c; }
+.world-past span { padding:4px 9px; border:1px solid var(--line); font-size:13px; }
+.live-entry:has(.live-tag[data-kind="saga"]) { border-left:3px solid var(--accent-line); }
 @media(max-width:1250px) { .header .edition { display:none; } .header nav { gap:20px; } }
 @media(max-width:1000px) { .people-grid,.hobbies-grid,.saga-grid { grid-template-columns:minmax(0,1fr); } .world-prices { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media(max-width:800px) { .header nav { justify-content:flex-start; gap:24px; padding-bottom:3px; } .people-grid,.hobbies-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }

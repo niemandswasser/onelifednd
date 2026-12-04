@@ -4,15 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#121713">
+  <script src="dist/theme.js"></script>
   <meta name="description" content="Одна жизнь в Забытых Королевствах. Мрачный симулятор судьбы: магия, любовь, ремесло и приключения.">
   <title>Нити судьбы · Одна жизнь в Фаэруне</title>
   <link rel="icon" href="dist/emblem.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="dist/styles.css">
-  <link rel="stylesheet" href="dist/live.css">
-  <link rel="stylesheet" href="dist/depth.css">
-  <link rel="stylesheet" href="dist/roads.css">
-  <link rel="stylesheet" href="dist/finance.css">
+  <link rel="stylesheet" href="dist/styles.css?v=0.7.1">
+  <link rel="stylesheet" href="dist/live.css?v=0.7.1">
+  <link rel="stylesheet" href="dist/depth.css?v=0.7.1">
+  <link rel="stylesheet" href="dist/roads.css?v=0.7.1">
+  <link rel="stylesheet" href="dist/finance.css?v=0.7.1">
   <link rel="stylesheet" href="dist/biography.css">
+  <link rel="stylesheet" href="dist/themes.css">
   <script src="dist/ventures.js" defer></script>
   <script src="dist/content.js" defer></script>
   <script src="dist/world.js" defer></script>
@@ -25,13 +27,17 @@
   <script src="dist/views.js" defer></script>
   <script src="dist/roads-views.js" defer></script>
   <script src="dist/finance-views.js" defer></script>
-  <script src="dist/app.js" defer></script>
+  <script src="dist/app.js?v=0.7.1" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">К содержанию</a>
   <header class="header">
     <button class="brand" id="home" aria-label="Нити судьбы — главная"><img src="dist/emblem.svg" alt="" width="40" height="44"><span>Нити судьбы<small>ОДНА ЖИЗНЬ В ФАЭРУНЕ</small></span></button>
-    <div class="header-right"><span class="edition">СЕМЬЯ И СТАРТ · v0.7</span><button class="icon-button" id="help" title="Как играть" aria-label="Как играть">?</button></div>
+    <div class="header-right">
+      <span class="edition">СЕМЬЯ И СТАРТ · v0.7.1</span>
+      <button class="settings-button" id="settings" type="button" title="Настройки оформления" aria-label="Настройки оформления"><span aria-hidden="true">⚙</span><span class="settings-label">Настройки</span></button>
+      <button class="icon-button" id="help" title="Как играть" aria-label="Как играть">?</button>
+    </div>
   </header>
   <main id="main" tabindex="-1"></main>
   <footer><span>Забытые Королевства · неофициальная авторская игра</span><span>Не каждая жизнь становится легендой. Каждая имеет значение.</span></footer>
