@@ -86,7 +86,7 @@
     const o=(label,hint,effects={},extra={})=>({label,hint,effects,...extra});
     if(id==='v4-road-plan'&&s.roads.journey){
       const j=s.roads.journey;
-      return {id,title:'Собрать жизнь в дорогу',tag:'Переезд',text:`Впереди ${places.find(p=>p.id===j.target)?.name||'новое место'}. Нужно выбрать проезд. Близкие из вашей семьи отправятся с вами; остальные знакомые останутся на своём месте.`,choices:[o('Оплатить место в караване',`${j.fee} зм; в дороге ${j.months} мес.`,{money:-j.fee},{cost:j.fee}),o('Отработать проезд','Нужно ремесло 15. Дорога на месяц дольше.',{health:-1},{require:s=>s.skills.craft>=15,lock:'Нужно ремесло 15'}),o('Пока остаться','Деньги и место жительства сохранятся.')]};
+      return {id,title:'Собрать жизнь в дорогу',tag:'Переезд',text:`Впереди ${places.find(p=>p.id===j.target)?.name||'новое место'}. Нужно выбрать проезд. Вместе с вами переедут ребёнок и партнёр, если у вас общий дом. Родители и друзья останутся у себя.`,choices:[o('Оплатить место в караване',`${j.fee} зм; в дороге ${j.months} мес.`,{money:-j.fee},{cost:j.fee}),o('Отработать проезд','Нужно ремесло 15. Дорога на месяц дольше.',{health:-1},{require:s=>s.skills.craft>=15,lock:'Нужно ремесло 15'}),o('Пока остаться','Деньги и место жительства сохранятся.')]};
     }
     if(id==='v4-road-home'&&s.roads.arrival){
       const village=D.villages.some(v=>v.id===s.place),rent=village?5:12;
@@ -117,7 +117,7 @@
     if(e.id==='v4-road-plan')depart(s,c,index);
     if(e.id==='v4-road-home'){s.roads.arrival.stage=1;s.roads.arrival.due=s.clock+2;s.roads.arrival.housing=['room','shared','shelter'][index];s.roads.housing=s.roads.arrival.housing;s.roads.lastHousingTurn=s.turn;}
     if(e.id==='v4-road-work'){
-      c.meet(s,{id:`local-${s.place}`,name:'Рив',role:'club',hobby:s.hobbies.active[0]||'reading',job:'Местный знакомый'});
+      c.meet(s,{id:`local-${s.place}`,role:'club',hobby:s.hobbies.active[0]||'reading',job:'Местное дело'});
       const n=s.people.find(n=>n.id===`local-${s.place}`);if(n)n.place=s.place;
       c.record(s,'У жизни появился адрес','Вы нашли первые заказы и знакомых. Привыкание к новому месту больше не уменьшает заработок.','road');s.roads.arrival=null;
     }
@@ -162,7 +162,7 @@
       s.place=j.target;s.roads.journey=null;s.roads.arrival={place:s.place,stage:0,due:s.clock,housing:null};
       s.roads.housing='shelter';
       if(!s.roads.visited.includes(s.place))s.roads.visited.push(s.place);
-      for(const n of s.people)if(n.role==='partner'||n.role==='child')n.place=s.place;
+      for(const n of s.people)if(n.alive&&(n.role==='child'||(n.role==='partner'&&s.relationship.sharedHome)))n.place=s.place;
       c.apply(s,{support:-3,spirit:2});c.record(s,'Прибытие',`${settlement(s,c).name}. Дорога закончилась, но устроиться ещё предстоит.`,'road');
     }else if(j?.status==='travelling')c.record(s,'Между двумя домами','День проходит в пути. Вы помогаете с лагерем и слушаете истории тех, кто едет рядом.','road');
     if(travelling(s))return;
@@ -203,7 +203,7 @@
     const win=roll===20||(roll!==1&&roll+mod>=dc);p.lastContestTurn=s.turn;p.form=cap(p.form-5);p.levels[id]=cap(p.levels[id]+2);c.apply(s,{money:-2});
     if(win){p.wins++;c.apply(s,{money:dc===10?7:13,renown:2,spirit:3});}else c.apply(s,{spirit:-1});
     if(roll===1&&c.random(s)<.2)c.addCondition(s,'limp');
-    c.meet(s,{id:`sport-${id}`,name:'Тэй',role:'sport',hobby:'chess',job:`Состязания: ${d.name.toLowerCase()}`});
+    c.meet(s,{id:`sport-${id}`,role:'sport',hobby:'chess',job:`Состязания: ${d.name.toLowerCase()}`});
     c.record(s,`${d.name}: ${win?'удачное выступление':'опыт состязания'}`,`d20 ${roll} + ${mod}, сложность ${dc}. ${win?'Вы получили приз и уважение участников.':'Сегодня сильнее оказались другие. После встречи есть что разобрать на тренировке.'}`,'sport');
     s.resolution={title:d.name,text:win?'Выступление принесло приз.':'Опыт остаётся с вами, даже когда нет награды.',changes:[],check:{skill:'combat',roll,rolls:[roll],modifier:mod,dc,passed:win}};return true;
   }

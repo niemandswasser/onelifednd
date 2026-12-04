@@ -23,13 +23,13 @@ test('birth is deterministic; mixed seeds cover every species, origin and city',
   }
 });
 
-test('childhood flows year by year; only three major milestones pause it', () => {
+test('childhood flows year by year and pauses for school and other milestones', () => {
   const s = E.create({ seed: 15 });
   assert.equal(s.pending, null);
   for (let age = 1; age <= 16; age++) {
     assert.equal(E.tick(s), true); assert.equal(s.age, age);
-    if ([5, 10, 16].includes(age)) {
-      assert.equal(s.pending, ({5:'childhood',10:'apprentice',16:'adult'})[age]);
+    if ([5, 7, 10, 16].includes(age)) {
+      assert.equal(s.pending, ({5:'childhood',7:'school',10:'apprentice',16:'adult'})[age]);
       const before = E.exportSave(s); assert.equal(E.tick(s), false); assert.equal(E.exportSave(s), before);
       resolve(s);
     } else assert.equal(s.pending, null);
@@ -178,11 +178,34 @@ test('version 0.1 saves migrate without silently making old everyday choices', (
   for (const key of ['month','clock','nextDecisionTurn','world','backgroundQueue','newsSeen','ambientRecent','lastNews']) delete s[key];
   for (const h of s.history) { delete h.month; delete h.clock; }
   const migrated = E.importSave(E.exportSave(s));
-  assert.equal(migrated.version, 5); assert.equal(migrated.pending, null);
+  assert.equal(migrated.version, 6); assert.equal(migrated.pending, null);
   assert.equal(migrated.money, money); assert.equal(migrated.style, style); assert.equal(migrated.rng, rng);
   assert.equal(migrated.history.at(-1).kind, 'observation');
   assert.equal(E.tick(migrated), true);
   assert.doesNotThrow(() => E.importSave(E.exportSave(migrated)));
+});
+
+test('a child can practice immediately and keep studying between decisions',()=>{
+  const s=E.create({seed:321,sex:'female'});
+  while(s.age<6){resolve(s);E.tick(s);}
+  assert.equal(E.setFocus(s,'magic'),true);
+  const before=s.skills.arcana;
+  assert.equal(E.practice(s),true);
+  assert.equal(s.skills.arcana,before+2);
+  assert.equal(E.practice(s),false);
+  E.tick(s);
+  assert.equal(s.pending,'school');
+  E.choose(s,0);
+  const literacy=s.skills.letters;
+  E.tick(s);
+  assert.ok(s.skills.arcana>=before+6);
+  assert.ok(s.skills.letters>=literacy+3);
+  while(s.age<16){resolve(s);E.tick(s);}
+  assert.equal(s.pending,'adult');
+  assert.ok(E.event(s).choices.some(o=>o.setPath==='clerk'&&!E.choiceLock(s,o)));
+  E.choose(s,2);
+  assert.equal(s.path,'clerk');
+  assert.match(E.job(s),/канцеляр|писар/);
 });
 
 test('world queues and the fractional month survive reload with the same future', () => {

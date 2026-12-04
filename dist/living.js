@@ -3,13 +3,24 @@
   const X = typeof module !== 'undefined' && module.exports ? require('./expansion.js') : root.FateExpansion;
   const own = (o,k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o,k);
   const cap = (v, min=0, max=100) => Math.min(max,Math.max(min,v));
-  const names = ['Тави','Мара','Сай','Лин','Орин','Кира','Вэл','Нима','Эли','Фарен','Йори','Сэль'];
-  const roles = { guardian:'Родитель', friend:'Друг детства', mentor:'Наставник', rival:'Соперник', interest:'Знакомство', partner:'Партнёр', child:'Ребёнок', club:'Друг по увлечению',guild:'Товарищ по гильдии',sport:'Знакомство по спорту' };
-  function npc(s,c,id,name,role,offset,metAt,hobby) {
+  const sexes = { female:'Женский', male:'Мужской' };
+  const names = {
+    female: 'Ада Айла Алеста Алисса Амира Анви Бела Брина Вейра Велис Дафна Делия Илва Илана Иона Кайра Кассия Кира Лавена Лиора Линна Лисса Майла Мара Мелия Мира Нери Нима Оливия Орла Ривена Руна Салла Селия Сэра Талия Тесса Тильда Фара Фрейя Эйла Элис Эмбер Юна'.split(' '),
+    male: 'Алар Альден Арен Арвен Бран Бреннор Валлен Варен Велан Верин Гаррик Дарен Дориан Дэйн Ивен Иллар Кай Кеван Кест Корвин Лоркан Лукар Марек Меррен Нолан Орен Орин Рейвар Рен Рив Рилан Рош Роуэн Сайлас Солен Сорен Тавин Торен Ульрик Фарен Элрик Эш Ярвин'.split(' ')
+  };
+  const roles = { guardian:'Родитель', friend:'Друг детства', mentor:'Наставник', rival:'Соперник', interest:'Знакомство', partner:'Партнёр', former:'Бывший партнёр', child:'Ребёнок', club:'Знакомство по увлечению',guild:'Товарищ по гильдии',sport:'Знакомство по спорту' };
+  const partner = s => s.flags.partner === null ? null : s.people.find(n => n.name === s.flags.partner && n.alive) || null;
+  const roleName = n => n.id==='parent-a'?'Мама':n.id==='parent-b'?'Папа':
+    ({friend:['Подруга детства','Друг детства'],mentor:['Наставница','Наставник'],rival:['Соперница','Соперник'],partner:['Девушка','Парень'],former:['Бывшая девушка','Бывший парень'],child:['Дочь','Сын']})[n.role]?.[n.sex==='female'?0:1] || roles[n.role];
+  function chooseName(s,c,sex) {
+    const used = new Set([s.name,...(s.people||[]).map(n=>n.name)]);
+    return c.pick(s,names[sex].filter(name=>!used.has(name)));
+  }
+  function npc(s,c,id,name,role,offset,metAt,hobby,sex=c.pick(s,Object.keys(sexes))) {
     const species = ['guardian','child'].includes(role) ? s.species : c.pick(s,c.species).id;
     const life = c.species.find(x=>x.id===species).lifespan;
     const close = role==='guardian';
-    return { id,name,role,species,place:s.place,offset,metAt,met:s.age>=metAt,trait:c.pick(s,Object.keys(X.traits)),goal:c.pick(s,X.goals),
+    return { id,name:name||chooseName(s,c,sex),sex,role,species,place:s.place,offset,metAt,met:s.age>=metAt,trait:c.pick(s,Object.keys(X.traits)),goal:c.pick(s,X.goals),
       hobby:hobby || c.pick(s,Object.keys(X.hobbies)),job:role==='mentor'?'Мастер':role==='guardian'?'Семейное дело':'Помощник в мастерской',
       affection:close?72:role==='rival'?23:role==='interest'?34:45,trust:close?76:role==='rival'?25:40,
       health:80,stress:15,status:'well',alive:true,stage:0,goalProgress:0,goalDone:false,
@@ -21,25 +32,33 @@
     const preferred=c.pick(s,Object.keys(X.hobbies));
     s.hobbies={active:s.age>=6?[preferred]:[],preferred,progress:Object.fromEntries(Object.keys(X.hobbies).map(id=>[id,0])),pace:'casual',lastPractice:s.clock,discovered:s.age>=6,projects:[],clubMet:[]};
     const older=s.species==='elf'?105:s.species==='dwarf'?65:26;
-    s.people=[npc(s,c,'parent-a','Мира','guardian',older,0),npc(s,c,'parent-b','Арен','guardian',older+3,0),npc(s,c,'tavi','Тави','friend',0,6),npc(s,c,'iven','Ивен','mentor',older+9,10,'carving'),npc(s,c,'sera','Сэра','rival',1,16),npc(s,c,'ren','Рен','interest',1,16,'cooking')];
+    s.people=[];
+    const legacy=s.version<6;
+    s.people.push(npc(s,c,'parent-a',legacy?'Мира':null,'guardian',older,0,null,'female'));
+    s.people.push(npc(s,c,'parent-b',legacy?'Арен':null,'guardian',older+3,0,null,'male'));
+    s.people.push(npc(s,c,'tavi',legacy?'Тави':null,'friend',0,6));
+    s.people.push(npc(s,c,'iven',legacy?'Ивен':null,'mentor',older+9,10,'carving'));
+    s.people.push(npc(s,c,'sera',legacy?'Сэра':null,'rival',1,16));
+    s.people.push(npc(s,c,'ren',legacy?'Рен':null,'interest',1,16,'cooking'));
     s.socialUsed=[];s.sagas=[];s.sagaSeen={};s.nextSaga=s.clock+2;
     sync(s,c);
   }
   function memory(s,n,text) { n.memories.push({clock:s.clock,text}); n.memories=n.memories.slice(-4); }
   function meet(s,c,options){
     if(s.people.some(n=>n.id===options.id)||s.people.length>=32)return;
-    let name=options.name;if(s.people.some(n=>n.name===name))name=names.find(name=>!s.people.some(n=>n.name===name))||name+' из круга';
-    const n=npc(s,c,options.id,name,options.role||'club',1,s.age,options.hobby);n.met=true;n.job=options.job||n.job;s.people.push(n);
-    c.record(s,'Новое знакомство',`${n.name}. ${roles[n.role]}. ${X.traits[n.trait].text}`,'person');
+    const name=options.name!==s.name&&!s.people.some(n=>n.name===options.name)?options.name:null;
+    const n=npc(s,c,options.id,name,options.role||'club',1,s.age,options.hobby,options.sex);n.met=true;n.job=options.job||n.job;s.people.push(n);
+    c.record(s,'Новое знакомство',`${n.name}. ${roleName(n)}. ${X.traits[n.trait].text}`,'person');
   }
   function sync(s,c) {
-    const partner=s.people.find(n=>n.name===s.flags.partner);
+    const current=partner(s);
     for (const n of s.people) {
-      if (n.role==='partner' && n!==partner) n.role=n.id==='ren'?'interest':n.id==='sera'?'rival':n.id==='tavi'?'friend':'club';
+      if (n.role==='partner' && n!==current) n.role='former';
     }
-    if (partner && partner.alive) { partner.role='partner';partner.met=true; }
+    if (current) { current.role='partner';current.met=true; }
+    else if(s.relationship) s.relationship.sharedHome=false;
     if (s.flags.child && !s.people.some(n=>n.role==='child')) {
-      const child=npc(s,c,'child',c.pick(s,['Нери','Эль','Кест','Ави']),'child',6-s.age,0);
+      const child=npc(s,c,'child',null,'child',6-s.age,0);
       child.met=true;child.affection=65;child.trust=55;child.job='Учится';s.people.push(child);
     }
   }
@@ -97,12 +116,12 @@
     sync(s,c);
     let told=false;
     for (const n of s.people) {
-      if (!n.met && s.age>=n.metAt) {n.met=true;n.nextEvent=s.clock+3;c.record(s,`В вашей жизни: ${n.name}`,`${roles[n.role]}. ${X.traits[n.trait].text} Мечта — ${n.goal}.`,'person');}
+      if (!n.met && s.age>=n.metAt) {n.met=true;n.nextEvent=s.clock+3;c.record(s,`В вашей жизни: ${n.name}`,`${roleName(n)}. ${X.traits[n.trait].text} Мечта — ${n.goal}.`,'person');}
       if (!n.met || !n.alive) continue;
       const age=Math.max(0,s.age+n.offset);
       if (age>=n.deathAge) {
-        n.alive=false;n.status='dead';
-        if (s.flags.partner===n.name) s.flags.partner=null;
+        n.alive=false;n.status='dead';n.deathCause='Старость';n.diedAt=age;
+        if (s.flags.partner===n.name) { s.flags.partner=null; s.relationship.sharedHome=false; }
         c.apply(s,{spirit:-4,support:-2});
         c.record(s,`Память: ${n.name}`,`Завершилась долгая жизнь. Остались общие истории, привычки и вещи, которые теперь берегут близкие.`,'person');memory(s,n,'Жизнь завершилась в преклонном возрасте.');continue;
       }
@@ -154,9 +173,8 @@
     if(before<12&&h.progress[id]>=12&&!h.clubMet.includes(id)) {
       h.clubMet.push(id);
       if(s.people.length<12) {
-        const used=s.people.map(n=>n.name),name=names.find(n=>!used.includes(n))||'Лир';
-        const friend=npc(s,c,`club-${id}`,name,'club',2,s.age,id);friend.met=true;friend.trust=35;
-        s.people.push(friend);c.record(s,'Общее увлечение',`${def.club[0].toUpperCase()+def.club.slice(1)} знакомит вас с ${name}. Общая тема помогает начать разговор.`,'person');
+        const friend=npc(s,c,`club-${id}`,null,'club',2,s.age,id);friend.met=true;friend.trust=35;
+        s.people.push(friend);c.record(s,'Общее увлечение',`${def.club[0].toUpperCase()+def.club.slice(1)} знакомит вас с новым человеком. Имя — ${friend.name}. Общая тема помогает начать разговор.`,'person');
       }
     }
     for (const level of [25,50,80]) {
@@ -180,8 +198,67 @@
     h.active=active?h.active.filter(x=>x!==id):[...h.active,id];h.discovered=true;
     c.record(s,active?'Пауза в увлечении':'Время для любимого дела',`${X.hobbies[id].name}. ${active?'Навык и сделанные работы останутся с вами.':'Практика будет происходить сама, когда появится свободное время.'}`,'hobby');return true;
   }
-  const interactions={talk:{name:'Поговорить',cost:0},share:{name:'Общее занятие',cost:0},help:{name:'Поддержать делом',cost:4},gift:{name:'Небольшой подарок',cost:6},romance:{name:'Признаться в симпатии',cost:0},part:{name:'Обсудить расставание',cost:0}};
+  const romanceEligible = (s,n) => n?.met && n.alive && n.place===s.place && n.status!=='away' &&
+    s.age>=16 && s.age+n.offset>=16 && !['guardian','child','mentor'].includes(n.role);
+  const closeEnough = n => n.trust>=(n.trait==='cautious'?50:35) && n.affection>=40;
+  function offer(s,c) {
+    if (s.flags.partner || s.clock<s.relationship.nextOffer) return false;
+    const n=s.people.find(n=>romanceEligible(s,n)&&n.trust>=55&&n.affection>=60);
+    if(!n)return false;
+    s.relationship.proposal=n.id;
+    c.enter(s,'v6-proposal');
+    return true;
+  }
+  function romanceEvent(s) {
+    const legacy=s.pending==='romance';
+    const n=s.people.find(n=>n.id===(legacy?'ren':s.relationship.proposal));
+    if (!n) return null;
+    return {
+      id:s.pending, tag:'Отношения', title:`${n.name} предлагает встречаться`,
+      text:`${n.name} (${sexes[n.sex].toLowerCase()} пол, ${Math.max(0,s.age+n.offset)} лет) хочет поговорить о ваших чувствах. «Ты мне нравишься. Хочешь, чтобы мы стали парой?»`,
+      choices:[
+        {label:'Да, давай встречаться',hint:`${n.name} и вы станете парой. Жильё останется прежним.`,effects:{support:8,spirit:5},require:state=>!state.flags.partner&&romanceEligible(state,n),lock:'Отношения сейчас невозможны',outcome:`Вы и ${n.name} теперь пара. Ваши отношения и жильё можно посмотреть во вкладке «Люди».`},
+        {label:'Давай останемся друзьями',hint:'Роман не начнётся.',effects:{support:3,spirit:2},outcome:`Вы с ${n.name} договорились сохранить дружбу.`},
+        {label:'Я пока не хочу отношений',hint:'Роман не начнётся.',effects:{spirit:1},outcome:`Вы ответили ${n.name}, что сейчас не готовы встречаться.`}
+      ]
+    };
+  }
+  function resolveRomance(s,e,index) {
+    const n=s.people.find(n=>n.id===(e.id==='romance'?'ren':s.relationship.proposal));
+    if(index===0&&n){
+      s.flags.partner=n.name;
+      s.relationship.sharedHome=false;
+      n.affection=cap(n.affection+10);n.trust=cap(n.trust+5);
+    }
+    if(n)memory(s,n,e.choices[index].outcome);
+    s.relationship.proposal=null;
+    s.relationship.nextOffer=s.clock+12;
+  }
+  const interactions={talk:{name:'Поговорить',cost:0},share:{name:'Общее занятие',cost:0},help:{name:'Поддержать делом',cost:4},gift:{name:'Небольшой подарок',cost:6},romance:{name:'Поговорить о симпатии',cost:0},cohabit:{name:'Договориться жить вместе',cost:0},part:{name:'Обсудить расставание',cost:0}};
   function interactionCost(s,type) {return Math.round((interactions[type]?.cost||0)*(type==='gift'?modifiers(s).luxury:1));}
+  function personEvent(s) {
+    const n=s.people.find(n=>n.id===s.pendingPerson);
+    if(!n)return null;
+    return {
+      id:'v6-person',tag:'Близкие',title:`${n.name} просит о помощи`,
+      text:`${n.name} (${roleName(n).toLowerCase()}) хочет ${n.goal}. Сейчас многое зависит от разговора с человеком, который может помочь. ${n.name} просит вас прийти вместе.`,
+      choices:[
+        {label:'Пойти вместе',hint:'Обаяние +2; доверие +8; шаг к мечте.',effects:{society:2,support:3},outcome:`Вместе с вами ${n.name} удалось договориться о следующей встрече.`},
+        {label:'Помочь подготовиться',hint:'Грамота +2; доверие +5; шаг к мечте.',effects:{letters:2},outcome:`Вы помогли составить письмо. Теперь у ${n.name} есть с чем прийти на встречу.`},
+        {label:'Отказаться',hint:'Доверие −3.',effects:{},outcome:`${n.name} придётся решить это самостоятельно.`}
+      ]
+    };
+  }
+  function resolvePerson(s,e,index) {
+    const n=s.people.find(n=>n.id===s.pendingPerson);
+    n.trust=cap(n.trust+[8,5,-3][index]);
+    if(index<2&&!n.goalDone){
+      n.goalProgress=cap(n.goalProgress+[15,10][index]);
+      n.goalDone=n.goalProgress===100;
+    }
+    memory(s,n,e.choices[index].outcome);
+    s.pendingPerson=null;
+  }
   function interactionLock(s,id,type) {
     const n=s.people.find(n=>n.id===id);
     if(!n||!own(interactions,type))return 'Неизвестное действие';
@@ -194,11 +271,14 @@
     if(s.money<interactionCost(s,type))return 'Не хватает золота';
     if(type==='share'&&n.status==='ill')return 'Лучше дать восстановиться';
     if(type==='romance') {
-      if(s.age<16||s.age+n.offset<16||['guardian','child','mentor'].includes(n.role))return 'Доступна дружеская близость';
+      if(!romanceEligible(s,n))return 'Доступна дружеская близость';
       if(s.flags.partner)return 'Вы уже состоите в отношениях';
-      if(n.trust<(n.trait==='cautious'?50:35)||n.affection<40)return 'Сначала стоит лучше узнать друг друга';
+      if(s.clock<s.relationship.nextOffer)return 'Дайте себе время после прошлого разговора';
+      if(!closeEnough(n))return 'Нужны теплота от 40 и доверие от '+(n.trait==='cautious'?50:35);
     }
-    if(type==='part'&&s.flags.partner!==n.name)return 'Вы не пара';
+    if(['part','cohabit'].includes(type)&&partner(s)!==n)return 'Вы не пара';
+    if(type==='cohabit'&&s.relationship.sharedHome)return 'Вы уже живёте вместе';
+    if(type==='cohabit'&&n.trust<50)return 'Нужно доверие от 50';
     return '';
   }
   function interact(s,c,id,type) {
@@ -209,8 +289,9 @@
     if(type==='share') {const common=s.hobbies.active.includes(n.hobby);n.affection=cap(n.affection+(common?7:3));n.trust=cap(n.trust+3);n.stress=cap(n.stress-5);if(common)s.hobbies.progress[n.hobby]=cap(s.hobbies.progress[n.hobby]+2);text=`Вы проводите время за занятием «${X.hobbies[n.hobby].name.toLowerCase()}». ${common?'Общий интерес помогает понимать друг друга без долгих объяснений.':'Вы позволяете знакомому показать, что увлекает именно его.'}`;}
     if(type==='help') {n.trust=cap(n.trust+7);n.affection=cap(n.affection+4);n.stress=cap(n.stress-12);n.goalProgress=cap(n.goalProgress+5);if(n.status==='ill')n.illUntil=Math.min(n.illUntil,s.clock+1);text=`Вы помогаете ${n.name} с текущими заботами. Это освобождает время и силы для собственных планов.`;}
     if(type==='gift') {n.affection=cap(n.affection+(n.trait==='proud'?3:7));n.trust=cap(n.trust+2);text=`Для ${n.name} вы находите вещь, связанную с увлечением «${X.hobbies[n.hobby].name.toLowerCase()}». ${n.trait==='proud'?'Внимание принято, хотя самостоятельность для этого человека важнее подарков.':'Важно оказалось то, что вы запомнили личный интерес.'}`;}
-    if(type==='romance') {s.flags.partner=n.name;n.role='partner';n.affection=cap(n.affection+10);n.trust=cap(n.trust+5);text=`Вы с ${n.name} открыто говорите о симпатии. Она взаимна. Теперь вы пробуете строить отношения, не переставая быть отдельными людьми.`;}
-    if(type==='part') {s.flags.partner=null;n.role=n.id==='ren'?'interest':'friend';n.affection=cap(n.affection-10);text=`Вы с ${n.name} обсуждаете, почему больше не хотите быть парой. Общая история остаётся, но дальше каждый решает за себя.`;}
+    if(type==='romance') {s.relationship.proposal=n.id;c.enter(s,'v6-proposal');return true;}
+    if(type==='cohabit') {s.relationship.sharedHome=true;text=`Вы с ${n.name} договорились вести общий дом. Теперь вы живёте вместе.`;}
+    if(type==='part') {s.flags.partner=null;n.role='former';s.relationship.sharedHome=false;s.relationship.nextOffer=s.clock+12;n.affection=cap(n.affection-10);text=`Вы с ${n.name} расстались. Теперь у каждого свой дом.`;}
     memory(s,n,text);c.apply(s,{support:2,spirit:type==='part'?-2:2});c.record(s,`${n.name}: ${interactions[type].name.toLowerCase()}`,text,'person');return true;
   }
   function valid(s,c) {
@@ -225,6 +306,7 @@
       for(const k of ['affection','trust','health','stress','goalProgress'])if(!integer(n[k],0,100))return false;
       for(const k of ['met','alive','goalDone'])if(typeof n[k]!=='boolean')return false;
       if(n.alive!==(n.status!=='dead'))return false;
+      if(n.deathCause!==undefined&&(n.alive||typeof n.deathCause!=='string'||n.deathCause.length>100||!integer(n.diedAt,0,1200)))return false;
       if(!integer(n.offset,-1000,1000)||!integer(n.metAt,0,1000)||!integer(n.deathAge,1,1200)||!integer(n.stage,0,3))return false;
       for(const k of ['nextEvent','returnAt','illUntil'])if(!integer(n[k],0,20020))return false;
       if(!Array.isArray(n.memories)||n.memories.length>4||n.memories.some(m=>!m||!integer(m.clock,0,20000)||typeof m.text!=='string'||m.text.length>2000))return false;
@@ -235,6 +317,11 @@
     if(s.flags.partner!==null&&!s.people.some(n=>n.name===s.flags.partner&&n.alive&&!['guardian','child','mentor'].includes(n.role)))return false;
     return true;
   }
-  const api={data:X,roles,initialize,sync,meet,tick,modifiers,startSaga,hobbyLock,setHobby,interactions,interactionCost,interactionLock,interact,valid};
+  function household(s) {
+    return s.people.filter(n=>n.met&&n.alive&&n.place===s.place&&(
+      n.role==='child'||(n.role==='guardian'&&s.roads.housing==='family')||
+      (s.relationship.sharedHome&&partner(s)===n)));
+  }
+  const api={data:X,roles,sexes,roleName,chooseName,partner,household,romanceEvent,romanceEligible,offer,resolveRomance,personEvent,resolvePerson,initialize,sync,meet,tick,modifiers,startSaga,hobbyLock,setHobby,interactions,interactionCost,interactionLock,interact,valid};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.FateLiving=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

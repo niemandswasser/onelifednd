@@ -24,7 +24,7 @@ try {
   const cdp = (method,params={}) => new Promise((resolve,reject) => { const id=++seq,timer=setTimeout(()=>reject(new Error('CDP timeout: '+method)),15000);pending.set(id,{resolve:r=>{clearTimeout(timer);resolve(r);},reject:e=>{clearTimeout(timer);reject(e);}});socket.send(JSON.stringify({id,method,params})); });
   const evaluate = async expression => { const r=await cdp('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true,userGesture:true});if(r.exceptionDetails)throw new Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value; };
   const until = async expression => { for(let i=0;i<80;i++){if(await evaluate(expression))return;await sleep(80);}throw new Error('Timed out: '+expression); };
-  const click = selector => evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
+  const click = selector => evaluate(`(()=>{if(${JSON.stringify(selector)}!=='#acknowledge')document.querySelector('#modal[open] #acknowledge')?.click();document.querySelector(${JSON.stringify(selector)}).click();})()`);
   const screenshot = async name => { await sleep(150);const shot=await cdp('Page.captureScreenshot',{format:'png',captureBeyondViewport:true});await writeFile(path.join(qa,name),Buffer.from(shot.data,'base64')); };
   await cdp('Runtime.enable');await cdp('Page.enable');
   await cdp('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
@@ -34,8 +34,14 @@ try {
   await evaluate(`localStorage.clear()`);await cdp('Page.reload');await until(`!!document.querySelector('#birth-form')`);
   await screenshot('desktop-intro.png');
   await evaluate(`document.querySelector('.birth-details').open=true;document.querySelector('#name').value='Лиора';document.querySelector('#seed').value='55201';document.querySelector('#origin').value='merchant';document.querySelector('#species').value='human'`);
-  await click('.birth-button');await until(`!!document.querySelector('.live-feed')`);
-  assert.equal(await evaluate(`document.querySelector('[data-play]').getAttribute('aria-pressed')`),'true','A new life starts playing immediately');
+  await evaluate(`document.querySelector('#sex').value='female'`);
+  await click('.birth-button');await until(`!!document.querySelector('#start-life')`);
+  assert.match(await evaluate(`document.querySelector('.birth-sheet').textContent`),/Лиора.*Женский.*Мама.*Папа/s);
+  await until(`document.querySelector('.birth-portrait').naturalWidth>0`);
+  await screenshot('desktop-birth-v6.png');
+  await click('#start-life');await until(`!!document.querySelector('.live-feed')`);
+  assert.ok(await evaluate(`!!document.querySelector('main .game-menu')&&!document.querySelector('header nav')`));
+  assert.equal(await evaluate(`document.querySelector('[data-play]').getAttribute('aria-pressed')`),'true','Time starts after the birth card');
   assert.equal(await evaluate(`document.querySelectorAll('[data-choice]').length`),0,'Birth requires no artificial choice');
   const birthHistory=await evaluate(`JSON.parse(localStorage.getItem('faerun-fate-v1')).history.length`);
   await click('[data-speed="4"]');
@@ -48,7 +54,13 @@ try {
   await sleep(1400);assert.equal(await evaluate(`JSON.parse(localStorage.getItem('faerun-fate-v1')).age`),milestoneAge,'Only a major decision pauses the clock');
   await click('[data-play]'); // Pause explicitly while exercising manual controls.
   await click('[data-choice="1"]');
-  for(let age=6;age<=10;age++)await click('#next');
+  assert.match(await evaluate(`document.querySelector('#modal[open] .life-outcome').textContent`),/Мир за порогом/);
+  await click('#acknowledge');
+  await click('#next');await click('[data-focus="magic"]');await click('[data-practice]');
+  assert.equal(await evaluate(`document.querySelector('[data-practice]').disabled`),true);
+  await click('#next');assert.match(await evaluate(`document.querySelector('#event-title').textContent`),/учиться/);
+  await click('[data-choice="0"]');
+  for(let age=8;age<=10;age++)await click('#next');
   await click('[data-choice="0"]');
   for(let age=11;age<=16;age++)await click('#next');
   assert.ok((await evaluate(`document.querySelector('#event-title').textContent`)).includes('Собственное'));
@@ -58,12 +70,13 @@ try {
   assert.equal(await evaluate(`document.querySelectorAll('.path-card').length`),7);
   await click('[data-path="clerk"]');
   assert.ok((await evaluate(`document.querySelector('.path-tag').textContent`)).includes('Бюрократ'));
-  await click('[data-tab="life"]');await evaluate(`document.querySelector('.activity-panel').open=true`);await click('[data-focus="magic"]');
+  await click('[data-tab="life"]');await click('[data-focus="magic"]');
   assert.equal(await evaluate(`document.querySelector('[data-focus="magic"]').getAttribute('aria-pressed')`),'true');
   await evaluate(`document.querySelector('.care-panel').open=true`);
   await click('[data-action="outfit"]');
   assert.equal(await evaluate(`JSON.parse(localStorage.getItem('faerun-fate-v1')).style`),10);
   await click('[data-tab="people"]');
+  assert.ok(await evaluate(`document.querySelector('.people-overview').textContent.includes('Сейчас без пары')`));
   assert.ok(await evaluate(`document.querySelectorAll('.person-card').length>=6`));
   const trustBefore=await evaluate(`JSON.parse(localStorage.getItem('faerun-fate-v1')).people.find(n=>n.id==='parent-a').trust`);
   await click('[data-person="parent-a"][data-interact="talk"]');

@@ -5,8 +5,10 @@
   const L = typeof module !== 'undefined' && module.exports ? require('./living.js') : root.FateLiving;
   const R = typeof module !== 'undefined' && module.exports ? require('./roads.js') : root.FateRoads;
   const F = typeof module !== 'undefined' && module.exports ? require('./finance.js') : root.FateFinance;
-  const VERSION = 5;
-  const important = new Set(['childhood', 'apprentice', 'adult', 'romance', 'couple', 'family', 'rumor', 'land', 'bribe', 'contract', 'orders', 'ruins', 'rescue', 'patron', 'noble-dinner', 'legend', 'journey', 'fever', 'chronic', 'numb', 'raid', 'accident', 'maiming', 'loss']);
+  const VERSION = 6;
+  const important = new Set(['childhood', 'school', 'apprentice', 'adult', 'romance', 'couple', 'family', 'rumor', 'land', 'bribe', 'contract', 'orders', 'ruins', 'rescue', 'patron', 'noble-dinner', 'legend', 'journey', 'fever', 'chronic', 'numb', 'raid', 'accident', 'maiming', 'loss']);
+  const isRomance = id => id==='romance'||id==='v6-proposal';
+  const knownEvent = id => C.events.some(e=>e.id===id)||R.isEvent(id)||['v5-credit','v6-proposal','v6-person'].includes(id);
   const owns = (object, key) => typeof key === 'string' && Object.prototype.hasOwnProperty.call(object, key);
   const seasons = ['Весна', 'Лето', 'Осень', 'Зима'];
   const clamp = (n, low = 0, high = 100) => Math.min(high, Math.max(low, n));
@@ -22,7 +24,19 @@
   const species = s => C.species.find(x => x.id === s.species);
   const place = s => C.places.find(x => x.id === s.place);
   const origin = s => C.origins.find(x => x.id === s.origin);
-  const event = s => C.events.find(x => x.id === s.pending) || R.event(s,s.pending,C.places) || F.event(s) || null;
+  const job = s => C.jobs[s.path][place(s).type==='village'?0:1];
+  function event(s) {
+    if(isRomance(s.pending))return L.romanceEvent(s);
+    if(s.pending==='v6-person')return L.personEvent(s);
+    const e=C.events.find(x=>x.id===s.pending)||R.event(s,s.pending,C.places)||F.event(s);
+    if(!e)return null;
+    if(e.id==='school'||e.id==='apprentice'||e.id==='adult'){
+      const guide=s.people?.find(n=>n.met&&n.alive&&n.place===s.place&&n.role===(e.id==='school'?'guardian':'mentor'));
+      if(guide)return {...e,text:`${guide.name} (${L.roleName(guide).toLowerCase()}) помогает вам обсудить выбор. ${e.text}`};
+    }
+    if(['couple','family'].includes(e.id)&&s.flags.partner)return {...e,text:e.text.replaceAll('Рен',()=>s.flags.partner)};
+    return e;
+  }
   function record(s, title, text, kind = 'life', changes = []) {
     s.history.push({ age: s.age, season: s.season, month: s.month, clock: s.clock, title, text, kind, changes });
   }
@@ -59,15 +73,24 @@
     if(R.travelling(s))return;
     const milestone = C.events.find(e => e.milestone === s.age && !s.seen.includes(e.id));
     if (milestone) return enter(s, milestone.id);
+    if(s.age>7&&s.age<16&&!s.seen.includes('school'))return enter(s,'school');
     const due = s.scheduled.findIndex(e => e.due <= s.turn);
     if (due >= 0) return enter(s, s.scheduled.splice(due, 1)[0].id);
+    if(L.offer(s,livingContext))return;
     if (s.age < 16 || s.turn < s.nextDecisionTurn) return;
     const options = C.events.filter(e => important.has(e.id) && e.milestone == null && !e.followup && (!e.dark || s.dark) &&
       (!e.once || !s.seen.includes(e.id)) && !s.recent.slice(-5).includes(e.id) &&
       (!e.paths || e.paths.includes(s.path)) && (!e.when || e.when(s)) &&
-      (e.id !== 'romance' || s.people.some(n => n.id === 'ren' && n.alive)))
+      (e.id !== 'romance' || L.romanceEligible(s,s.people.find(n=>n.id==='ren'))) &&
+      (e.id !== 'family' || s.relationship.sharedHome))
       .map(e => ({ ...e, weight: (e.weight ?? 1) * (e.paths ? 3.8 : 1) }));
-    if (options.length) enter(s, weighted(s, options).id);
+    const nearby=s.people.filter(n=>n.met&&n.alive&&n.status==='well'&&n.place===s.place&&n.affection>=38&&!s.socialUsed.includes(n.id));
+    if(nearby.length&&!s.recent.slice(-2).includes('v6-person'))options.push({id:'v6-person',weight:4});
+    if(options.length){
+      const id=weighted(s,options).id;
+      if(id==='v6-person')s.pendingPerson=pick(s,nearby).id;
+      enter(s,id);
+    }
   }
   function initialWorld(placeId) {
     return { place: placeId, prosperity: 55, safety: 60, road: 'open', market: 'steady', nextNews: 3 };
@@ -126,7 +149,7 @@
     const n = pick(s, pool.length ? pool : locationScenes);
     const changes = apply(s, n.effects);
     s.ambientRecent.push(n.id); s.ambientRecent = s.ambientRecent.slice(-8);
-    record(s, n.title, n.text.replaceAll('Рен', s.flags.partner || 'Рен'), 'observation', changes);
+    record(s, n.title, n.text.replaceAll('Рен', ()=>s.flags.partner || 'Рен'), 'observation', changes);
   }
   function create(options = {}) {
     const seed = Number.isInteger(options.seed) ? options.seed >>> 0 : (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
@@ -141,7 +164,12 @@
     s.origin = (C.origins.find(x => x.id === options.origin) || weighted(s, C.origins)).id;
     s.place = (C.places.find(x => x.id === options.place) || weighted(s, C.places)).id;
     s.world = initialWorld(s.place);
-    s.name = typeof options.name === 'string' && options.name.trim() ? options.name.trim().slice(0, 40) : pick(s, ['Эйрин', 'Талия', 'Кай', 'Миррен', 'Дарен', 'Эш', 'Лиора', 'Роуэн', 'Нери', 'Кест']);
+    s.sex = owns(L.sexes,options.sex)?options.sex:pick(s,Object.keys(L.sexes));
+    s.name = typeof options.name === 'string' && options.name.trim() ? options.name.trim().slice(0, 40) : L.chooseName(s,livingContext,s.sex);
+    s.education=null;
+    s.relationship={proposal:null,sharedHome:false,nextOffer:0};
+    s.pendingPerson=null;
+    s.birthStarted=false;
     s.money = origin(s).money;
     s.support = origin(s).support;
     apply(s, species(s).bonus);
@@ -152,7 +180,7 @@
     L.initialize(s, livingContext);
     R.initialize(s);
     F.initialize(s,options.harsh!==false);
-    record(s, 'Рождение', `${s.name}. ${species(s).name}. ${place(s).name}. ${origin(s).name}. ${origin(s).text}`, 'birth');
+    record(s, 'Рождение', `${s.name}. ${species(s).name}. Пол: ${L.sexes[s.sex].toLowerCase()}. ${place(s).name}. ${origin(s).name}. Мама — ${s.people[0].name}, папа — ${s.people[1].name}. ${origin(s).text}`, 'birth');
     record(s, place(s).type==='village'?'Деревня за порогом':'Город за вашим окном', `${place(s).name}. ${place(s).text} Пока о мире заботятся взрослые, а вы учитесь различать их голоса.`, 'observation');
     return s;
   }
@@ -160,6 +188,7 @@
     const p = owns(C.paths, id) ? C.paths[id] : null;
     if (!p) return 'Неизвестный путь';
     if (s.age < 16) return 'Доступно с 16 лет';
+    if (F.bound(s)||R.inPrison(s)||R.travelling(s)) return 'Сейчас сменить работу нельзя';
     if (p.need.combat && s.skills.combat < p.need.combat) return `Бой от ${p.need.combat}`;
     if (p.need.letters && s.skills.letters < p.need.letters) return `Грамота от ${p.need.letters}`;
     if (p.need.adventure && Math.max(s.skills.combat, s.skills.arcana) < 25) return 'Бой или магия от 25';
@@ -167,10 +196,48 @@
     if (p.need.hero && !(s.renown >= 30 && Math.max(s.skills.combat, s.skills.arcana) >= 45)) return 'Доброе имя от 30; бой или магия от 45';
     return '';
   }
+  function focusLock(s,id) {
+    if(!owns(C.foci,id))return 'Неизвестное занятие';
+    if(!s.alive)return 'История завершена';
+    if(s.pending)return 'Сначала ответьте на событие';
+    if(s.age<6)return 'Занятия откроются в 6 лет';
+    if(s.age<16&&id==='work')return 'Работа откроется в 16 лет';
+    return '';
+  }
+  function setFocus(s,id) {
+    if(focusLock(s,id)||s.focus===id)return false;
+    s.focus=id;
+    record(s,'Новый распорядок',`Главное занятие — «${C.foci[id].name}».`,'training');
+    return true;
+  }
+  function annualLearning(s) {
+    const focus=C.foci[s.focus], school=C.education[s.education];
+    const gains={};
+    if(school)gains[school.skill]=school.gain;
+    if(focus.skill)gains[focus.skill]=(gains[focus.skill]||0)+(s.focus==='magic'?2:3);
+    if(s.focus==='rest')Object.assign(gains,{health:3,spirit:2});
+    return gains;
+  }
+  function practiceLock(s) {
+    return focusLock(s,s.focus)||
+      (!C.foci[s.focus].skill?'Выберите занятие, которое развивает конкретный навык':
+      s.actions.includes('practice')?(s.age<16?'Следующая практика в новом году':'Следующая практика в новом сезоне'):
+      R.inPrison(s)||R.travelling(s)||F.bound(s)?'Сейчас нет условий для занятия':'');
+  }
+  function practice(s) {
+    if(practiceLock(s))return false;
+    const f=C.foci[s.focus];
+    if(s.skills[f.skill]>=100)return false;
+    s.actions.push('practice');
+    const changes=apply(s,{[f.skill]:2});
+    const mentor=s.people.find(n=>n.role==='mentor'&&n.met&&n.alive&&n.status==='well'&&n.place===s.place);
+    record(s,'Отдельное занятие',mentor?`${mentor.name} помогает вам разобрать упражнение. Вы продолжаете тренировать навык «${C.skillNames[f.skill]}».`:`Вы находите время на упражнение. Навык «${C.skillNames[f.skill]}» становится увереннее.`,'training',changes);
+    return true;
+  }
   function setPath(s, id) {
     if (!s.alive || s.pending || F.bound(s) || R.inPrison(s) || R.travelling(s) || pathLock(s, id) || s.path === id || s.actions.includes('path')) return false;
     s.path = id; s.actions.push('path');
-    record(s, 'Новый путь: ' + C.paths[id].name, C.paths[id].text, 'path');
+    record(s, 'Новая работа', `${job(s)}. ${C.paths[id].text}`, 'path');
     return true;
   }
   function choiceLock(s, option) {
@@ -213,12 +280,12 @@
     if (option.condition) addCondition(s, option.condition);
     if (!passed && option.conditionOnFail) addCondition(s, option.conditionOnFail);
     if (option.set) Object.assign(s.flags, option.set);
+    if(e.id==='school')s.education=Object.keys(C.education)[index];
+    if(isRomance(e.id))L.resolveRomance(s,e,index);
+    if(e.id==='v6-person')L.resolvePerson(s,e,index);
     L.sync(s, livingContext);
-    if (e.id === 'romance' && index === 0) {
-      const partner = s.people.find(n => n.id === 'ren');
-      if (partner) { partner.affection = Math.min(100, partner.affection + 12); partner.trust = Math.min(100, partner.trust + 10); }
-    }
     if (option.setPath) s.path = option.setPath;
+    if(e.id==='adult')record(s,'Первая работа',`${job(s)}. Новый распорядок и доход видны во вкладке «Работа».`,'path');
     if (option.schedule) s.scheduled.push({ id: option.schedule.id, due: s.turn + option.schedule.after });
     if (option.move) {
       R.legacyMove(s,livingContext);
@@ -271,7 +338,13 @@
     if (!s.alive || s.pending) return false;
     s.resolution = null; s.actions = []; s.socialUsed = []; s.turn++;
     if (s.age < 16) {
+      s.birthStarted=true;
+      const trained=s.age>=6;
       s.age++; s.clock += 12;
+      if(trained){
+        const changes=apply(s,annualLearning(s));
+        if(changes.length)record(s,'Чему научил прошедший год',`${C.education[s.education]?.name||'Занятия дома'}. Главное занятие — «${C.foci[s.focus].name}».`,'training',changes);
+      }
       background(s);
       selectEvent(s); return true;
     }
@@ -303,7 +376,8 @@
       else { const mods=L.modifiers(s);effects[f.skill] = Math.max(1, Math.round(f.gain * (s.focus === 'magic' ? mods.magic : s.focus === 'study' ? mods.learning : s.focus === 'society' ? mods.society : s.focus === 'craft' ? mods.craft : 1))); if (f.cost) effects.money = -f.cost; }
     }
     if((R.inPrison(s)||F.bound(s))&&['magic','combat'].includes(s.focus)){effects[C.foci[s.focus].skill]=1;delete effects.money;}
-    apply(s, effects);
+    const training=apply(s, effects).filter(change=>owns(C.skillNames,change.key));
+    if(training.length)record(s,'Практика за сезон',`Занятие «${f.name}» принесло результат.`,'training',training);
     if (s.weather === 'festival') apply(s, { spirit: 1, society: 1 });
     if (s.money === 0 && b.net < 0) apply(s, { health: -2, spirit: -2 });
     for (const id of [...s.conditions]) {
@@ -323,7 +397,7 @@
     if (!s.conditions.includes('dependency')) s.craving = Math.max(0, s.craving - 1);
     if (s.debt > 120) apply(s, { spirit: -2 });
     if (s.flags.partner) apply(s, { spirit: 1 });
-    record(s, `${seasons[s.season]} · ${1492 + s.age} ЛД`, `${C.paths[s.path].name}. Доход ${b.income} зм, расходы ${b.expense} зм${b.interest ? `, проценты ${b.interest} зм` : ''}.`, 'season');
+    record(s, `${seasons[s.season]} · ${1492 + s.age} ЛД`, `${job(s)}. Доход ${b.income} зм, расходы ${b.expense} зм${b.interest ? `, проценты ${b.interest} зм` : ''}.`, 'season');
     checkDeath(s);
     if (!s.alive) return true;
     if (s.age > species(s).lifespan * .78 && random(s) < .002 + Math.max(0, s.age / species(s).lifespan - .78) * .13) {
@@ -340,12 +414,21 @@
     if (s.age < 16 || s.month === 2) return advance(s);
     s.month++; s.clock++; s.resolution = null;
     background(s);
-    if(!F.bound(s)){const custom=F.nextEvent(s)||R.nextEvent(s);if(custom)enter(s,custom);}
+    if(!F.bound(s)){
+      const custom=F.nextEvent(s)||R.nextEvent(s);
+      if(custom)enter(s,custom);
+      else if(!R.inPrison(s)&&!R.travelling(s))L.offer(s,livingContext);
+    }
     return true;
   }
   function observeDecision(s) {
     const e = event(s);
     if (!e || !s.alive) return false;
+    if(isRomance(e.id)){
+      const done=choose(s,1);
+      if(done)s.history.at(-1).kind='autopilot';
+      return done;
+    }
     const skill = C.foci[s.focus].skill || C.paths[s.path].skill;
     const choices = e.choices.map((o, index) => {
       if (choiceLock(s, o)) return null;
@@ -424,7 +507,7 @@
     let s;
     try { s = JSON.parse(raw); } catch { throw new Error('Это не файл сохранения JSON'); }
     const fail = () => { throw new Error('Сохранение повреждено или создано в другой версии игры'); };
-    if (!s || ![1, 2, 3, 4, VERSION].includes(s.version) || typeof s.name !== 'string' || s.name.length > 40 ||
+    if (!s || ![1, 2, 3, 4, 5, VERSION].includes(s.version) || typeof s.name !== 'string' || s.name.length > 40 ||
       !owns(C.paths, s.path) || !owns(C.foci, s.focus) || !C.species.some(x => x.id === s.species) ||
       !C.origins.some(x => x.id === s.origin) || !C.places.some(x => x.id === s.place)) fail();
     const numeric = { seed: [0, 4294967295], rng: [0, 4294967295], age: [0, 1000], season: [0, 3], turn: [0, 10000], money: [0, 10000000], debt: [0, 10000000], health: [0, 100], spirit: [0, 100], support: [0, 100], renown: [-30, 100], style: [0, 100], craving: [0, 100], weatherUntil: [0, 10000], lifetimeEarned: [0, 10000000] };
@@ -436,17 +519,18 @@
     if(s.version<3&&![null,'Рен'].includes(flags.partner))fail();
     for (const k of ['child', 'land', 'pact', 'prosthesis', 'managed']) if (typeof flags[k] !== 'boolean') fail();
     if (!Array.isArray(s.conditions) || s.conditions.length > 10 || s.conditions.some(k => !owns(C.conditions, k)) || new Set(s.conditions).size !== s.conditions.length) fail();
-    for (const k of ['seen', 'recent']) if (!Array.isArray(s[k]) || s[k].length > 100 || s[k].some(id => !C.events.some(e => e.id === id)&&!R.isEvent(id)&&id!=='v5-credit')) fail();
-    if (!Array.isArray(s.actions) || s.actions.some(k => !owns(actions, k) && k !== 'path')) fail();
+    for (const k of ['seen', 'recent']) if (!Array.isArray(s[k]) || s[k].length > 100 || s[k].some(id => !knownEvent(id))) fail();
+    if (!Array.isArray(s.actions) || s.actions.some(k => !owns(actions, k) && !['path','practice'].includes(k))) fail();
     if (!Array.isArray(s.scheduled) || s.scheduled.length > 200 || s.scheduled.some(e => !e || !C.events.some(x => x.followup && x.id === e.id) || !Number.isInteger(e.due) || e.due < 0)) fail();
-    if (s.pending !== null && !C.events.some(e => e.id === s.pending)&&!R.isEvent(s.pending)&&s.pending!=='v5-credit') fail();
+    if (s.pending !== null && !knownEvent(s.pending)) fail();
     if (!s.alive && (!s.end || typeof s.end.title !== 'string' || typeof s.end.cause !== 'string')) fail();
     if (!Array.isArray(s.history) || s.history.length > 50000 || s.history.some(h => !h || !Number.isInteger(h.age) || !Number.isInteger(h.season) || typeof h.title !== 'string' || typeof h.text !== 'string' || typeof h.kind !== 'string' || !Array.isArray(h.changes) || h.changes.some(c => !c || typeof c.key !== 'string' || !Number.isFinite(c.value)))) fail();
     if (s.version === 1) {
       s.version = 2; s.month = 0; s.clock = s.age * 12 + s.season * 3; s.nextDecisionTurn = s.turn + 4;
       s.backgroundQueue = []; s.newsSeen = []; s.ambientRecent = []; s.lastNews = null; s.world = initialWorld(s.place); s.world.nextNews = s.clock + 3;
       for (const h of s.history) { h.month = 0; h.clock = 0; }
-      if (s.pending === 'birth' || (s.pending && !important.has(s.pending) && !event(s).followup)) {
+      if (s.pending === 'birth' || (s.pending && !important.has(s.pending) && !event(s)?.followup)) {
+        if(!C.events.some(e=>e.id===s.pending))fail();
         const e = event(s); record(s, e.title, e.text, 'observation'); s.pending = null;
       }
     }
@@ -461,10 +545,28 @@
     if (s.history.some(h => !Number.isInteger(h.month) || h.month < 0 || h.month > 2 || !Number.isInteger(h.clock) || h.clock < 0)) fail();
     if (s.version === 2) { const rng = s.rng; L.initialize(s, livingContext); s.rng = rng; s.version = 3; }
     if(s.version===3){R.initialize(s);s.version=4;}
-    if(s.version===4){if(!s.roads.housing){s.roads.housing='family';s.roads.lastHousingTurn=-1;}F.initialize(s);s.version=VERSION;}
+    if(s.version===4){if(!s.roads.housing){s.roads.housing='family';s.roads.lastHousingTurn=-1;}F.initialize(s);s.version=5;}
+    if(s.version===5) {
+      if(!Array.isArray(s.people))fail();
+      s.sex=s.seed%2?'female':'male';
+      s.birthStarted=true;
+      s.education=null;
+      s.pendingPerson=null;
+      s.relationship={proposal:null,sharedHome:s.people.some(n=>n?.alive&&n.name===flags.partner&&n.place===s.place),nextOffer:0};
+      s.people.forEach((n,i)=>{
+        if(!n||typeof n!=='object')fail();
+        n.sex=['parent-a','sera'].includes(n.id)?'female':['parent-b','iven','ren'].includes(n.id)?'male':(s.seed+i)%2?'female':'male';
+      });
+      s.version=VERSION;
+    }
     if (!L.valid(s, livingContext)) fail();
     if(!R.valid(s,livingContext))fail();
     if(!F.valid(s))fail();
+    if(!owns(L.sexes,s.sex)||s.people.some(n=>!owns(L.sexes,n.sex))||typeof s.birthStarted!=='boolean'||(s.education!==null&&!owns(C.education,s.education)))fail();
+    const rel=s.relationship;
+    if(!rel||typeof rel.sharedHome!=='boolean'||(rel.sharedHome&&!L.partner(s))||!Number.isInteger(rel.nextOffer)||rel.nextOffer<0||rel.nextOffer>20020)fail();
+    if(s.pending==='v6-proposal'?!L.romanceEligible(s,s.people.find(n=>n.id===rel.proposal)):rel.proposal!==null)fail();
+    if(s.pending==='v6-person'?!s.people.some(n=>n.id===s.pendingPerson&&n.met&&n.alive):s.pendingPerson!==null)fail();
     // Resolution and budget are display-only; recompute rather than trust imported nested objects.
     s.resolution = null; s.lastBudget = null;
     return s;
@@ -477,7 +579,7 @@
     if(done&&remote){const h=s.history.at(-1);h.text='Переписка на расстоянии. '+h.text;const m=n.memories.at(-1);if(m)m.text=h.text;}
     return done;
   }
-  const api = { content: C, worldContent: W, expansion: L.data, peopleRoles: L.roles, seasons, create, event, species, origin, place, pathLock, setPath, choiceLock, choose, advance, tick, observeDecision, budget, modifier, odds, actions, actionCost, actionLock, act, exportSave, importSave,
+  const api = { content: C, worldContent: W, expansion: L.data, peopleRoles: L.roles, roleName:L.roleName, sexes:L.sexes, partner:L.partner, household:L.household, isRomance, seasons, create, event, species, origin, place, job, focusLock, setFocus, practiceLock, practice, pathLock, setPath, choiceLock, choose, advance, tick, observeDecision, budget, modifier, odds, actions, actionCost, actionLock, act, exportSave, importSave,
     worldModifiers: s => L.modifiers(s), startSaga: (s, id) => L.startSaga(s, livingContext, id),
     hobbyLock: (s, id) => L.hobbyLock(s, id), setHobby: (s, id) => L.setHobby(s, livingContext, id),
     interactions: L.interactions, interactionCost: (s, type) => L.interactionCost(s, type), interactionLock: (s,id,type) => F.bound(s)&&!['talk','help'].includes(type)?'В неволе доступны письма':R.socialLock(s,id,type)||L.interactionLock(s,id,type), interact,

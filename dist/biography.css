@@ -1,0 +1,106 @@
+.birth-screen {
+  max-width: 930px;
+  margin: 32px auto 55px;
+  padding: 0 16px;
+}
+.birth-sheet {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel-deep);
+}
+.birth-portrait {
+  width: 100%;
+  height: clamp(165px, 30vw, 310px);
+  display: block;
+  object-fit: cover;
+  object-position: center 45%;
+}
+.birth-copy { padding: clamp(20px, 5vw, 46px); }
+.birth-copy h1 { margin: 8px 0; overflow-wrap: anywhere; }
+.birth-copy .lead { margin: 8px 0 18px; }
+.birth-copy > p:not(.eyebrow):not(.lead) { margin: 16px 0; color: var(--muted); }
+.birth-copy .facts, .people-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  row-gap: 8px;
+}
+.birth-copy .facts dd, .people-overview dd { overflow-wrap: anywhere; }
+.identity-sex { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+.identity-place small { overflow-wrap: anywhere; }
+.game-menu {
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel-deep);
+}
+.game-menu h2 { font: 18px var(--serif); margin-bottom: 8px; }
+.game-menu-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.game-menu-actions .focus { padding: 6px 9px; }
+.outcome-note { margin: 12px 0; padding: 10px 0; border-top: 1px solid var(--line); }
+.outcome-note h3 { font: 17px var(--serif); margin-bottom: 5px; }
+dialog.has-life-outcome #close-modal { display: none; }
+.people-rail {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--line);
+  padding: 12px 14px;
+}
+.people-rail h3 { font: 17px var(--serif); }
+.people-rail .text-button { white-space: nowrap; }
+.rail-person {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  text-align: left;
+  color: inherit;
+}
+.rail-person:hover { color: var(--gold-bright); }
+.rail-person > span { overflow-wrap: anywhere; }
+.rail-person small { color: var(--muted); font-size: .75rem; }
+.rail-person > span > small { display: block; }
+.rail-person > small { white-space: nowrap; }
+.people-overview, .circle-group { margin: 18px 0; }
+.circle-group h3, .circle-details-title { margin: 12px 0; }
+.circle-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 3px; }
+.circle-table { width: 100%; border-collapse: collapse; text-align: left; font-size: .85rem; }
+.circle-table :is(th,td) { padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.circle-table small { display: block; color: var(--muted); }
+.circle-table :is(td,th) { overflow-wrap: anywhere; }
+.circle-table .text-button { text-align: left; }
+.person-card { scroll-margin-top: 130px; }
+.life-routine {
+  background: var(--panel-deep);
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  margin-bottom: 14px;
+}
+.life-routine > .small { margin-top: 4px; }
+.life-routine .focus-list { margin-top: 10px; gap: 6px; }
+.life-routine .focus { text-align: left; padding: 5px 9px; }
+.life-routine .focus small { display: block; font-size: .73rem; opacity: .86; }
+.life-routine .text-button { margin-right: 12px; }
+.life-routine .focus-description { margin: 8px 0; }
+.practice-now { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin: 8px 0; }
+.practice-now small { color: var(--muted); }
+@media (min-width: 801px) {
+  .game-layout > .identity {
+    position: sticky;
+    top: 16px;
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+@media (max-width: 800px) {
+  .people-rail { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+  .people-rail .section-title { grid-column: 1 / -1; }
+  .circle-table { min-width: 445px; }
+}

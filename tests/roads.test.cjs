@@ -43,6 +43,7 @@ test('cancel is free and working passage remains available without gold',()=>{
 test('household travels while friends remain reachable by letter, and a return journey is possible',()=>{
   const s=adult('pinehollow');s.pending='romance';E.choose(s,0);
   const parent=s.people.find(n=>n.id==='parent-a'),partner=s.people.find(n=>n.id==='ren');
+  partner.trust=55;partner.status='well';assert.equal(E.interact(s,partner.id,'cohabit'),true);
   E.requestMove(s,'neverwinter');E.choose(s,0);months(s,1);finishArrival(s);
   assert.equal(partner.place,'neverwinter');assert.equal(parent.place,'pinehollow');
   s.socialUsed=[];assert.equal(E.interact(s,parent.id,'share'),false);assert.equal(E.interact(s,parent.id,'talk'),true);assert.ok(s.history.at(-1).text.includes('Переписка'));
@@ -111,7 +112,7 @@ test('new systems preserve their exact future after reload and version 0.3 gets 
   for(let i=0;i<20;i++){if(s.pending){E.observeDecision(s);E.observeDecision(loaded);}E.tick(s);E.tick(loaded);}
   assert.deepEqual(loaded,s);
   const old=adult();old.version=3;for(const key of ['roads','guilds','sports','justice'])delete old[key];for(const n of old.people)delete n.place;
-  const migrated=E.importSave(E.exportSave(old));assert.equal(migrated.version,5);assert.equal(migrated.roads.homePlace,old.place);assert.equal(migrated.justice.convictions,0);
+  const migrated=E.importSave(E.exportSave(old));assert.equal(migrated.version,6);assert.equal(migrated.roads.homePlace,old.place);assert.equal(migrated.justice.convictions,0);
   assert.ok(migrated.people.every(n=>n.place===old.place));
   for(const change of [s=>s.guilds.mages.step=5,s=>s.sports.levels.running=999,s=>s.roads.journey={target:'missing'},s=>s.justice.heat=-1,s=>s.pending='v4-guild-thieves-3']){
     const bad=E.importSave(E.exportSave(migrated));change(bad);assert.throws(()=>E.importSave(E.exportSave(bad)));

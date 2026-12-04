@@ -69,7 +69,13 @@ test('romance respects family boundaries, trust and an existing relationship',()
   assert.equal(E.interact(s,'parent-a','romance'),false);
   const n=s.people.find(n=>n.id==='tavi');n.status='well';n.trait='cautious';n.affection=60;n.trust=49;
   assert.equal(E.interact(s,n.id,'romance'),false);n.trust=55;
-  assert.equal(E.interact(s,n.id,'romance'),true);assert.equal(s.flags.partner,n.name);
+  assert.equal(E.interact(s,n.id,'romance'),true);
+  assert.equal(s.flags.partner,null);
+  const restored=E.importSave(E.exportSave(s));
+  assert.equal(restored.pending,'v6-proposal');
+  assert.ok(E.event(restored).title.includes(n.name));
+  E.choose(restored,2);assert.equal(restored.flags.partner,null);
+  E.choose(s,0);assert.equal(s.flags.partner,n.name);assert.ok(!E.household(s).includes(n));
   const other=s.people.find(n=>n.id==='ren');other.affection=70;other.trust=70;
   assert.equal(E.interact(s,'ren','romance'),false);
   assert.equal(E.importSave(E.exportSave(s)).flags.partner,n.name);
@@ -77,7 +83,7 @@ test('romance respects family boundaries, trust and an existing relationship',()
 });
 
 test('adoption adds an actual child with an age, character and future',()=>{
-  const s=adult();s.flags.partner='Рен';s.money=100;s.age=24;s.pending='family';
+  const s=adult();s.flags.partner=s.people.find(n=>n.id==='ren').name;s.money=100;s.age=24;s.pending='family';
   assert.equal(E.choose(s,0),true);const child=s.people.find(n=>n.role==='child');
   assert.ok(child);assert.equal(s.age+child.offset,6);assert.ok(child.trait);
   assert.doesNotThrow(()=>E.importSave(E.exportSave(s)));
@@ -105,7 +111,7 @@ test('version 0.2 migrates its world queues and biography while gaining new peop
   for(const key of ['people','personality','hobbies','socialUsed','sagas','sagaSeen','nextSaga'])delete s[key];
   const history=JSON.stringify(s.history),clock=s.clock,queue=JSON.stringify(s.backgroundQueue),rng=s.rng;
   const loaded=E.importSave(E.exportSave(s));
-  assert.equal(loaded.version,5);assert.equal(JSON.stringify(loaded.history),history);assert.equal(JSON.stringify(loaded.backgroundQueue),queue);assert.equal(loaded.clock,clock);assert.equal(loaded.rng,rng);
+  assert.equal(loaded.version,6);assert.equal(JSON.stringify(loaded.history),history);assert.equal(JSON.stringify(loaded.backgroundQueue),queue);assert.equal(loaded.clock,clock);assert.equal(loaded.rng,rng);
   assert.equal(loaded.people.length,6);assert.ok(loaded.hobbies.preferred);
 });
 
