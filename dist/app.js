@@ -13,7 +13,7 @@
   let careerGroup='underworld';
   let playing = false, observing = false, speed = 1, elapsed = 0, decisionElapsed = 0, lastTick = Date.now();
   const TICK_MS = 4000;
-  const criticalTitles=new Set(['Приговор','Срок окончен','Долговая кабала','Неволя','Свобода','Земля ушла кредитору','Потеря кисти','Древний дракон требует дань','Стеклянная лихорадка','Храмы спорят о завесе','Пришлось прервать учёбу','Наследие вашего дела','Дело заинтересовало стражу']);
+  const criticalTitles=new Set(['Приговор','Срок окончен','Долговая кабала','Неволя','Свобода','Земля ушла кредитору','Потеря кисти','Древний дракон требует дань','Стеклянная лихорадка','Храмы спорят о завесе','Пришлось прервать учёбу','Наследие вашего дела','Дело заинтересовало стражу','Герои отбили деревню','Герои расчистили тракт','Ворота снова открыты']);
   const progressWidth=()=>100*(state.age<16?elapsed/TICK_MS:(state.season*3+state.month+elapsed/TICK_MS)/12);
   const waitingAtBirth=()=>state.age===0&&!state.birthStarted;
   try { const raw = localStorage.getItem(SAVE_KEY); if (raw) saved = E.importSave(raw); } catch { storageAvailable = false; }
@@ -176,8 +176,8 @@
   }
   function lifeView() {
     if (!state.alive) return endView();
-    const thread=E.lifeThread(state);
-    return `${timeBar()}${eventCard()}${thread?`<p class="life-thread">${escape(thread)}</p>`:''}${focusPanel()}${liveFeed()}${carePanel()}${nextBar()}`;
+    const notes=[E.lifeThread(state),E.localSituation(state)].filter(Boolean);
+    return `${timeBar()}${eventCard()}${notes.map(note=>`<p class="life-thread">${escape(note)}</p>`).join('')}${focusPanel()}${liveFeed()}${carePanel()}${nextBar()}`;
   }
   function pathsView() {
     return `${timeBar()}<section class="page-section">${CV.workMenu()}<p class="eyebrow">НЕ ОДНА ЛЕСТНИЦА ВВЕРХ</p><h2>Работа и жизненный путь</h2><p class="muted">${state.age>=16?`Сейчас: ${E.job(state)}. Менять работу можно раз в сезон.`:'Первую работу предложат в 16 лет. До этого можно учиться и развивать навыки.'}</p><div class="paths-grid">${Object.entries(C.paths).map(([id, p]) => {
@@ -230,7 +230,10 @@
     $('main').innerHTML = `${identity()}<div class="game-content">${gameMenu()}${({life:lifeView,paths:pathsView,careers:()=>timeBar()+CV.directory(state,careerGroup),world:worldView,chronicle:chronicleView,people:()=>V.people(state),hobbies:()=>V.hobbies(state),settlements:()=>RV.settlements(state),guilds:()=>RV.guilds(state),activities:()=>RV.activities(state),economy:()=>FV.economy(state)})[tab]()}</div>`;
     document.querySelector('.identity-top').insertAdjacentHTML('beforeend',V.temperament(state));
     document.querySelector('.identity').scrollTop=sidebarScroll;
-    if(tab==='world')document.querySelector('.page-section').insertAdjacentHTML('beforebegin',V.world(state));
+    if(tab==='world'){
+      const local=E.localSituation(state);
+      document.querySelector('.page-section').insertAdjacentHTML('beforebegin',`${local?`<p class="life-thread">${escape(local)}</p>`:''}${V.world(state)}`);
+    }
     if(tab==='life')document.querySelector('.timebar')?.insertAdjacentHTML('afterend',RV.banner(state));
     if(tab==='life'&&E.bound(state))document.querySelector('.timebar')?.insertAdjacentHTML('afterend',FV.banner(state));
     if(tab==='settlements')document.querySelector('.home-record').insertAdjacentHTML('afterend',FV.housing(state));
@@ -267,7 +270,7 @@
   }
   function completeStep(from,decision) {
     if(!state.alive){playing=false;tab='life';}
-    if(E.isRomance(state.pending)||E.isCareerEvent(state.pending)||E.isLifeThread(state.pending)){tab='life';window.scrollTo(0,0);}
+    if(E.isRomance(state.pending)||E.isCareerEvent(state.pending)||E.isLifeThread(state.pending)||E.isLocalEvent(state.pending)){tab='life';window.scrollTo(0,0);}
     save();render();showLifeUpdate(from,decision);
   }
   function advanceLife() {
@@ -358,7 +361,7 @@
     body.querySelector('h2').insertAdjacentHTML('afterend','<p>Во вкладке «Дороги» можно выбрать деревню или город. Переезд проходит через подготовку, дорогу, жильё и первые местные дела. С близкими, оставшимися дома, доступны письма.</p><p>Во вкладке «Гильдии» — восемь объединений, до двух членств одновременно. У каждого четыре связанных поручения, свои ранги и взносы. В городские дома нужно приехать лично.</p><p>Во вкладке «Спорт и дела» — шесть спортивных занятий, состязания и рискованные заработки. Подозрения могут привести к штрафу или заключению. В тюрьме время идёт, срок заканчивается сам; можно подать апелляцию. Старые сохранения обновляются при загрузке.</p>');
     body.querySelector('h2').insertAdjacentHTML('afterend','<p>Во вкладке «Люди» — близкие и знакомые со своими мечтами, характерами и историей. Встреча с каждым человеком доступна раз за сезон. Теплота и доверие меняются отдельно; общие интересы помогают сближаться.</p><p>Во вкладке «Увлечения» можно выбрать до двух занятий. Они развиваются сами. Спокойный ритм бесплатен; серьёзная практика требует больше свободного времени и иногда материалов. Кружки дают знакомства, а опыт — личные проекты.</p><p>Мировые истории развиваются в несколько стадий. Они по-разному влияют на еду, топливо, редкие товары, доставку, обучение и работу. Текущие цены и действующие истории видны во вкладке «Мир». Это вымышленные события вашей истории Фаэруна.</p>');
   }));
-  $('help').onclick = () => openModal(`<p class="eyebrow">НИТИ СУДЬБЫ · v0.9.0</p><h2>Жизнь идёт сама.</h2><p>После карточки рождения время запускается по кнопке «Начать жизнь». Одна полоска — год жизни. После 16 лет события продолжаются помесячно. В летописи можно раскрыть остальные записи каждого года. Есть пауза, скорости 2× и 4×.</p><p>Городские вести, рабочие дни, встречи, смена погоды и маленькие события появляются в летописи без кнопок. Большие истории и личные планы продолжаются, даже когда вы заняты другим.</p><p>На важных развилках время ждёт ответа. В режиме «Наблюдать» персонаж принимает обычные решения сам. Предложение встречаться ждёт вашего ответа.</p><p>Выбирайте основное занятие на вкладке «Жизнь». С 6 лет оно помогает освоить основы. После 16 лет опыт начисляется по сезонам. Чем выше навык, тем больше времени занимает рост. С 7 лет можно обратиться в школу или мастерскую. Платная учёба расходует семейный запас. Навыки и знакомства влияют на предложения первой работы в 16 лет. В разделе «Работа → Своё дело» есть отдельные карьеры с затратами, связями и главами. Они развиваются вместе с обычной жизнью. «Пропустить месяц» ускоряет ожидание, пользоваться этой кнопкой не обязательно.</p><p>Во время просмотра других разделов жизнь продолжается. На паузе, в открытом диалоге и скрытой вкладке часы стоят. В проверках: d20 + навык / 10. Натуральная 1 — неудача, 20 — успех; стиль от 20 помогает на светских проверках.</p><p>Клавиши 1–9 — ответ, пробел — пауза. Сохранение автоматическое, есть перенос JSON. Сохранения 0.1 и 0.2 обновляются при загрузке.</p><div class="modal-actions"><button class="button secondary" data-do="import">Загрузить сохранение</button></div><p class="muted small">Неофициальная авторская игра в Забытых Королевствах. Игровые частоты, экономика и сюжеты — собственная модель.</p>`);
+  $('help').onclick = () => openModal(`<p class="eyebrow">НИТИ СУДЬБЫ · v0.10.0</p><h2>Жизнь идёт сама.</h2><p>После карточки рождения время запускается по кнопке «Начать жизнь». Одна полоска — год жизни. После 16 лет события продолжаются помесячно. В летописи можно раскрыть остальные записи каждого года. Есть пауза, скорости 2× и 4×.</p><p>Городские вести, рабочие дни, встречи, смена погоды и маленькие события появляются в летописи без кнопок. Большие истории и личные планы продолжаются, даже когда вы заняты другим.</p><p>На важных развилках время ждёт ответа. В режиме «Наблюдать» персонаж принимает обычные решения сам. Предложение встречаться ждёт вашего ответа.</p><p>Выбирайте основное занятие на вкладке «Жизнь». С 6 лет оно помогает освоить основы. После 16 лет опыт начисляется по сезонам. Чем выше навык, тем больше времени занимает рост. С 7 лет можно обратиться в школу или мастерскую. Платная учёба расходует семейный запас. Навыки и знакомства влияют на предложения первой работы в 16 лет. В разделе «Работа → Своё дело» есть отдельные карьеры с затратами, связями и главами. Они развиваются вместе с обычной жизнью. «Пропустить месяц» ускоряет ожидание, пользоваться этой кнопкой не обязательно.</p><p>Во время просмотра других разделов жизнь продолжается. На паузе, в открытом диалоге и скрытой вкладке часы стоят. В проверках: d20 + навык / 10. Натуральная 1 — неудача, 20 — успех; стиль от 20 помогает на светских проверках.</p><p>Клавиши 1–9 — ответ, пробел — пауза. Сохранение автоматическое, есть перенос JSON. Сохранения 0.1 и 0.2 обновляются при загрузке.</p><div class="modal-actions"><button class="button secondary" data-do="import">Загрузить сохранение</button></div><p class="muted small">Неофициальная авторская игра в Забытых Королевствах. Игровые частоты, экономика и сюжеты — собственная модель.</p>`);
   $('import-file').onchange = async ev => {
     const file = ev.target.files[0]; if (!file) return;
     try {

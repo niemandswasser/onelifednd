@@ -260,7 +260,7 @@ try {
   await click('#acknowledge');
   assert.ok(await evaluate(`!!document.querySelector('.captivity-banner')`));
   // Real adult play goes from the Work directory into an authored career chapter.
-  await evaluate(`(()=>{const s=Fate.create({seed:6311,place:'baldur',origin:'merchant',wealth:'wealthy'});while(s.age<16){if(s.pending)Fate.observeDecision(s);else Fate.tick(s);}Fate.choose(s,0);s.age=22;s.clock=264;s.nextDecisionTurn=1000;s.skills.society=40;s.money=300;localStorage.setItem('faerun-fate-v1',Fate.exportSave(s));})()`);
+  await evaluate(`(()=>{const s=Fate.create({seed:6311,place:'baldur',origin:'merchant',wealth:'wealthy'});while(s.age<16){if(s.pending)Fate.observeDecision(s);else Fate.tick(s);}Fate.choose(s,0);s.age=22;s.clock=264;s.localLife.next=20000;s.localLife.nextCold=20000;s.nextDecisionTurn=1000;s.skills.society=40;s.money=300;localStorage.setItem('faerun-fate-v1',Fate.exportSave(s));})()`);
   await cdp('Page.reload');await until(`!!document.querySelector('#continue')`);await click('#continue');await click('[data-play]');
   await click('[data-tab="paths"]');await click('[data-tab="careers"]');
   assert.equal(await evaluate(`document.querySelectorAll('.career-card').length`),6);
@@ -284,6 +284,7 @@ try {
     while(s.age<18){if(s.pending)Fate.observeDecision(s);else Fate.tick(s);}
     if(s.pending)Fate.observeDecision(s);
     s.skills.craft=40;s.money=300;s.upbringing.debt=0;s.nextSaga=20000;s.sagas=[];
+    s.localLife.next=20000;s.localLife.nextCold=20000;
     s.nextDecisionTurn=s.turn;s.scheduled=[];s.careerInvites.next=s.clock;
     s.careerInvites.offered=Object.fromEntries(Fate.careerContent.filter(item=>item.id!=='apiary').map(item=>[item.id,0]));
     const friend=s.people.find(person=>person.id==='tavi');
@@ -322,12 +323,32 @@ try {
   await click('#next');
   assert.ok(await evaluate(`document.querySelector('details[data-life-year="${openYear}"]').open`));
   assert.equal(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),true);
+  await evaluate(`(()=>{
+    const s=Fate.create({seed:1,wealth:'wealthy',origin:'merchant',place:'willowford',species:'human',harsh:false});
+    s.localLife.nextCold=20000;
+    for(let i=0;i<100&&s.pending!=='v11-local-crisis';i++){
+      if(s.pending)Fate.observeDecision(s);else Fate.tick(s);
+    }
+    if(s.localLife.active?.id!=='raid')throw new Error('Expected the village raid');
+    s.careers.active=null;s.sagas=[];s.nextSaga=20000;
+    localStorage.setItem('faerun-fate-v1',Fate.exportSave(s));
+  })()`);
+  await cdp('Page.reload');await until(`!!document.querySelector('#continue')`);await click('#continue');await click('[data-play]');
+  assert.match(await evaluate(`document.querySelector('#event-title').textContent`),/данью/);
+  await click('[data-choice="0"]');await click('#acknowledge');
+  await click('#next');
+  assert.ok(await evaluate(`[...document.querySelectorAll('.life-thread')].some(p=>p.textContent.includes('3 зм в месяц'))`));
+  for(let i=0;i<4;i++)await click('#next');
+  assert.match(await evaluate(`document.querySelector('#modal[open] h2').textContent`),/Герои отбили деревню/);
+  await click('#acknowledge');
+  assert.equal(await evaluate(`Fate.localSituation(JSON.parse(localStorage.getItem('faerun-fate-v1')))`),'');
+  assert.equal(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),true);
   await screenshot('mobile-river-chronicle.png');
   await click('#help');assert.equal(await evaluate(`document.querySelector('#modal').open`),true);await click('#close-modal');
   await click('#home');await screenshot('mobile-intro.png');
   assert.equal(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),true,'Intro fits 320px');
   assert.deepEqual(errors,[]);
-  const report={passed:true,checks:['automatic life and rare decisions','people and hobbies','save transfer','observer mode','ten settlements','full village-to-city move','letters to family at home','eight guilds and first assignment','six sports and contest limit','six shady deals','sentence, appeal and timed release','credit and repayment','land and ownership/emancipation','adult city venues','captivity, help and ransom','all ten views at 390px and 320px','school restrictions and family labor','family debt and debt bondage','a named friend offer starts a career at 320px','river crisis and expandable years at 320px','help'],errors};
+  const report={passed:true,checks:['automatic life and rare decisions','people and hobbies','save transfer','observer mode','ten settlements','full village-to-city move','letters to family at home','eight guilds and first assignment','six sports and contest limit','six shady deals','sentence, appeal and timed release','credit and repayment','land and ownership/emancipation','adult city venues','captivity, help and ransom','all ten views at 390px and 320px','school restrictions and family labor','family debt and debt bondage','a named friend offer starts a career at 320px','river crisis and expandable years at 320px','tribute and the village rescue at 320px','help'],errors};
   await writeFile(path.join(qa,'browser-result.json'),JSON.stringify(report,null,2));
   console.log(JSON.stringify(report));
   await cdp('Browser.close');

@@ -26,6 +26,7 @@
     const lock=commonLock(s);if(lock)return lock;
     const r=route(s,c,target);if(!r)return 'Неизвестное место';
     if(target===s.place)return 'Вы уже здесь';
+    const closed=c.localRoadLock(s,target);if(closed)return closed;
     if(s.roads.arrival)return 'Сначала устройтесь после предыдущего переезда';
     if(s.roads.lastMoveTurn===s.turn)return 'Следующий переезд — после начала нового сезона';
     if(s.money<r.fee&&s.skills.craft<15)return `Нужно ${r.fee} зм на дорогу или ремесло от 15`;
@@ -42,7 +43,9 @@
   }
   function legacyMove(s,c){
     if(travelling(s)||inPrison(s))return;
-    const target=c.pick(s,c.places.filter(p=>p.id!==s.place)).id;
+    const destinations=c.places.filter(p=>p.id!==s.place&&!c.localRoadLock(s,p.id));
+    if(!destinations.length)return;
+    const target=c.pick(s,destinations).id;
     s.roads.journey={...route(s,c,target),status:'travelling',due:s.clock+2,working:false};s.roads.lastMoveTurn=s.turn;
     c.record(s,'Вы собрались в дорогу',`Караван идёт в ${c.places.find(p=>p.id===target).name}. О дальнейшем устройстве придётся подумать на месте.`,'road');
   }

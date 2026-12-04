@@ -229,7 +229,7 @@ test('saving a pending chapter restores the choice and migrating v0.7 preserves 
   assert.throws(()=>E.importSave(E.exportSave(s)));
   const old=adult();old.version=7;delete old.careers;
   const migrated=E.importSave(E.exportSave(old));
-  assert.equal(migrated.version,10);
+  assert.equal(migrated.version,11);
   assert.equal(E.activeCareer(migrated),null);
   assert.equal(migrated.money,old.money);
   assert.deepEqual(migrated.people,old.people);

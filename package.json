@@ -1,6 +1,6 @@
 {
   "name": "threads-of-fate",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "private": true,
   "scripts": {
     "pages:prepare": "node scripts/prepare-pages.cjs",
