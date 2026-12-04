@@ -90,6 +90,8 @@ dialog.has-life-outcome #close-modal { display: none; }
 .life-routine .focus-description { margin: 8px 0; }
 .practice-now { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin: 8px 0; }
 .practice-now small { color: var(--muted); }
+.family-learning { margin: 6px 0; }
+.family-finances { margin: 16px 0; }
 @media (min-width: 801px) {
   .game-layout > .identity {
     position: sticky;

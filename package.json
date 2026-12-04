@@ -1,10 +1,10 @@
 {
   "name": "threads-of-fate",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "scripts": {
     "pages:prepare": "node scripts/prepare-pages.cjs",
-    "test": "node --test tests/engine.test.cjs tests/living.test.cjs tests/roads.test.cjs tests/finance.test.cjs",
+    "test": "node --test tests/*.test.cjs",
     "start": "node server.cjs"
   }
 }

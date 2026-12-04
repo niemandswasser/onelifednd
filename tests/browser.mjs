@@ -34,9 +34,10 @@ try {
   await evaluate(`localStorage.clear()`);await cdp('Page.reload');await until(`!!document.querySelector('#birth-form')`);
   await screenshot('desktop-intro.png');
   await evaluate(`document.querySelector('.birth-details').open=true;document.querySelector('#name').value='Лиора';document.querySelector('#seed').value='55201';document.querySelector('#origin').value='merchant';document.querySelector('#species').value='human'`);
-  await evaluate(`document.querySelector('#sex').value='female'`);
+  await evaluate(`document.querySelector('#sex').value='female';document.querySelector('#wealth').value='comfortable';document.querySelector('#place').value='pinehollow'`);
   await click('.birth-button');await until(`!!document.querySelector('#start-life')`);
   assert.match(await evaluate(`document.querySelector('.birth-sheet').textContent`),/Лиора.*Женский.*Мама.*Папа/s);
+  assert.match(await evaluate(`document.querySelector('.birth-sheet').textContent`),/Выше среднего/);
   await until(`document.querySelector('.birth-portrait').naturalWidth>0`);
   await screenshot('desktop-birth-v6.png');
   await click('#start-life');await until(`!!document.querySelector('.live-feed')`);
@@ -190,11 +191,30 @@ try {
     for(const t of ['paths','world','chronicle','people','hobbies','settlements','guilds','activities','economy']){await click(`[data-tab="${t}"]`);assert.equal(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),true,`${t} fits ${width}px`);if(width===390&&['people','hobbies','activities','economy'].includes(t))await screenshot(`mobile-${t}-v5.png`);}
     await click('[data-tab="life"]');
   }
+  // A poor household sees the available routes and the reason paid school is closed.
+  await evaluate(`(()=>{const s=Fate.create({seed:321,wealth:'destitute',origin:'poor',place:'baldur'});while(s.age<7){if(s.pending)Fate.choose(s,0);else Fate.tick(s);}localStorage.setItem('faerun-fate-v1',Fate.exportSave(s));})()`);
+  await cdp('Page.reload');await until(`!!document.querySelector('#continue')`);await click('#continue');await click('[data-play]');
+  assert.ok(await evaluate(`document.querySelector('[data-choice="0"]').disabled`));
+  assert.match(await evaluate(`document.querySelector('[data-choice="0"]').textContent`),/семейный запас/);
+  assert.equal(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),true);
+  await screenshot('mobile-school-v7.png');
+  await click('[data-choice="3"]');await click('#acknowledge');
+  assert.match(await evaluate(`document.querySelector('.life-routine').textContent`),/Помогать семье/);
+  assert.ok(await evaluate(`document.querySelector('[data-enroll]').disabled`));
+  await evaluate(`(()=>{const s=JSON.parse(localStorage.getItem('faerun-fate-v1'));s.age=18;s.clock=218;s.month=2;s.turn=24;s.upbringing.debt=24;s.upbringing.pressedUntil=0;s.money=2;s.support=50;s.nextDecisionTurn=1000;localStorage.setItem('faerun-fate-v1',Fate.exportSave(s));})()`);
+  await cdp('Page.reload');await until(`!!document.querySelector('#continue')`);await click('#continue');await click('[data-play]');
+  await click('[data-tab="economy"]');assert.match(await evaluate(`document.querySelector('.family-finances').textContent`),/24 зм/);
+  await click('[data-tab="life"]');await click('#next');
+  assert.match(await evaluate(`document.querySelector('#event-title').textContent`),/семейным долгом/);
+  await click('[data-choice="3"]');
+  assert.match(await evaluate(`document.querySelector('#modal[open] .life-outcome').textContent`),/Долговая кабала/);
+  await click('#acknowledge');
+  assert.ok(await evaluate(`!!document.querySelector('.captivity-banner')`));
   await click('#help');assert.equal(await evaluate(`document.querySelector('#modal').open`),true);await click('#close-modal');
   await click('#home');await screenshot('mobile-intro.png');
   assert.equal(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),true,'Intro fits 320px');
   assert.deepEqual(errors,[]);
-  const report={passed:true,checks:['automatic life and rare decisions','people and hobbies','save transfer','observer mode','ten settlements','full village-to-city move','letters to family at home','eight guilds and first assignment','six sports and contest limit','six shady deals','sentence, appeal and timed release','credit and repayment','land and ownership/emancipation','adult city venues','captivity, help and ransom','all ten views at 390px and 320px','help'],errors};
+  const report={passed:true,checks:['automatic life and rare decisions','people and hobbies','save transfer','observer mode','ten settlements','full village-to-city move','letters to family at home','eight guilds and first assignment','six sports and contest limit','six shady deals','sentence, appeal and timed release','credit and repayment','land and ownership/emancipation','adult city venues','captivity, help and ransom','all ten views at 390px and 320px','school restrictions and family labor','family debt and debt bondage','help'],errors};
   await writeFile(path.join(qa,'browser-result.json'),JSON.stringify(report,null,2));
   console.log(JSON.stringify(report));
   await cdp('Browser.close');

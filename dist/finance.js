@@ -64,7 +64,11 @@
       else if(s.clock-e.lastCaptiveScene>=2){e.lastCaptiveScene=s.clock;c.record(s,'Дни под чужим распоряжением','Вы вынуждены работать и ждать. Письма и собственные мысли помогают помнить о жизни, которую хочется вернуть.','bondage');}
       return;
     }
-    if(s.age>=18&&s.dark&&s.economy.harsh&&s.roads.journey?.status==='travelling'&&(s.world.road!=='open'||s.world.safety<40)&&c.random(s)<.015)startBond(s,c,'captured',60);
+    if(s.age>=18&&s.dark&&s.economy.harsh&&s.roads.journey?.status==='travelling'&&(s.world.road!=='open'||s.world.safety<40)){
+      // Lack of money and support exposes travelers to more danger on an already unsafe road.
+      const vulnerable=s.money<15&&(s.debt+s.upbringing.debt>=15||s.support<40);
+      if(c.random(s)<(vulnerable?.075:.015))startBond(s,c,'captured',60);
+    }
   }
   function nextEvent(s){return s.economy.claim&&!bound(s)&&s.justice.prisonUntil<=s.clock?'v5-credit':null;}
   function event(s,id=s.pending){
@@ -116,6 +120,6 @@
     const b=e.captivity;if(b&&(!['debt','captured'].includes(b.kind)||!int(b.price,1,10000000)||!int(b.since)||!int(b.lastClock)||!int(b.escapeTurn,-1,10000)||(b.loanId!==null&&!e.loans.some(l=>l.id===b.loanId))))return false;
     if(s.pending==='v5-credit'&&!event(s))return false;return true;
   }
-  const api={offers,initialize,bound,lock,loanLock,borrow,interest,paymentLimit,account,budget,repay,buyLand,tick,nextEvent,event,resolve,captiveAction,laborLock,buyLabor,holdingAction,venueLock,venue,valid};
+  const api={offers,initialize,bound,lock,loanLock,borrow,interest,paymentLimit,account,budget,repay,buyLand,startBond,tick,nextEvent,event,resolve,captiveAction,laborLock,buyLabor,holdingAction,venueLock,venue,valid};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.FateFinance=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
