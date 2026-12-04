@@ -196,6 +196,9 @@ try {
   await cdp('Page.reload');await until(`!!document.querySelector('#continue')`);await click('#continue');await click('[data-play]');
   assert.ok(await evaluate(`document.querySelector('[data-choice="0"]').disabled`));
   assert.match(await evaluate(`document.querySelector('[data-choice="0"]').textContent`),/семейный запас/);
+  assert.ok(await evaluate(`Number(getComputedStyle(document.querySelector('[data-choice="0"]')).opacity)>.7`));
+  assert.equal(await evaluate(`getComputedStyle(document.querySelector('.game-menu')).display`),'block');
+  assert.ok(await evaluate(`document.querySelector('.identity .stats').getBoundingClientRect().left>document.querySelector('.identity .identity-top').getBoundingClientRect().left`));
   assert.equal(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),true);
   await screenshot('mobile-school-v7.png');
   await click('[data-choice="3"]');await click('#acknowledge');
