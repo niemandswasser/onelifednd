@@ -156,7 +156,7 @@
   function initialize(s) {
     s.careerInvites={next:Math.max(firstOpportunity(s),s.clock+6),offered:{},pending:null};
   }
-  function relationship(s,career,hook) {
+  function relationship(s,hook) {
     const local=s.people.filter(person=>person.met&&person.alive&&person.status==='well'&&person.place===s.place&&s.age+person.offset>=16);
     const guild=(hook.guilds||[]).find(id=>s.guilds[id]?.joined&&s.guilds[id].place===s.place);
     if(guild){
@@ -165,20 +165,19 @@
     }
     const personal=local.filter(n=>{
       if(!socialRoles.has(n.role)||n.trust<48)return false;
-      const shared=hook.hobbies?.includes(n.hobby);
-      return shared||!P.riskyCareer(career)&&['friend','partner','mentor'].includes(n.role)&&n.trust>=55;
+      return hook.hobbies?.includes(n.hobby)&&(n.trust>=60||s.hobbies.active.includes(n.hobby));
     }).sort((a,b)=>b.trust-a.trust);
     return personal.length?{source:'friend',person:personal[0],detail:null,weight:9}:null;
   }
-  function context(s,career,hook) {
-    const support=relationship(s,career,hook);
+  function context(s,hook) {
+    const support=relationship(s,hook);
     if(support)return support;
     const arc=s.sagas.find(story=>hook.arcs?.includes(story.id));
     if(arc)return {source:'world',person:null,detail:arc.id,weight:8};
     const hobby=hook.hobbies?.find(id=>s.hobbies.active.includes(id)&&s.hobbies.progress[id]>=9);
     if(hobby)return {source:'hobby',person:null,detail:hobby,weight:6};
     if(hook.paths?.includes(s.path))return {source:'work',person:null,detail:s.path,weight:5};
-    return {source:'local',person:null,detail:null,weight:1};
+    return null;
   }
   function offer(s,c) {
     const state=s.careerInvites;
@@ -187,30 +186,35 @@
     const options=[];
     for(const career of P.entries){
       if(Object.hasOwn(state.offered,career.id)||Object.hasOwn(s.careers.records,career.id))continue;
-      const origin=context(s,career,hooks[career.id]);
+      const origin=context(s,hooks[career.id]);
+      if(!origin)continue;
       const contribution=['guild','friend'].includes(origin.source)?Math.min(7,Math.floor(career.fee/3)):0;
       const fee=career.fee-contribution;
       if(P.startLock(s,c,career.id,{fee}))continue;
-      options.push({id:career.id,place:s.place,source:origin.source,person:origin.person?.id||null,detail:origin.detail,fee,weight:origin.weight});
+      options.push({id:career.id,place:s.place,source:origin.source,person:origin.person?.id||null,detail:origin.detail,fee,weight:origin.weight,skill:s.skills[career.skill]-career.need});
     }
     if(!options.length){state.next=s.clock+12;return false;}
-    let roll=c.random(s)*options.reduce((total,x)=>total+x.weight,0);
-    const {weight,...invitation}=options.find(x=>(roll-=x.weight)<0)||options.at(-1);
+    options.sort((a,b)=>b.weight-a.weight||b.skill-a.skill);
+    const {weight,skill,...invitation}=options[0];
     state.pending=invitation;
     state.offered[invitation.id]=s.clock;
-    state.next=s.clock+48+Math.floor(c.random(s)*25);
+    state.next=s.clock+60;
     c.enter(s,EVENT);
     return true;
   }
   function invitationText(s,c,offer) {
     const hook=hooks[offer.id];
     const person=s.people.find(n=>n.id===offer.person);
-    if(person)return `${person.name} предлагает поговорить о новом деле. «${hook.proposal}»`;
+    if(person){
+      const link=offer.source==='guild'?` От гильдии «${c.guildNames[offer.detail]}» пришло приглашение.`:
+        hook.hobbies?.includes(person.hobby)?` Предложение связано с занятием «${c.hobbyNames[person.hobby]}».`:'';
+      return `${person.name} предлагает поговорить о новом деле.${link} «${hook.proposal}»`;
+    }
     const prefixes={
       guild:()=>`От гильдии «${c.guildNames[offer.detail]}» пришло предложение. `,
       world:()=>`После вести «${c.arcNames[offer.detail]}» появилось новое дело. `,
       hobby:()=>`На занятиях «${c.hobbyNames[offer.detail]}» вы услышали об этом предложении. `,
-      work:()=> 'О предложении вы узнаёте на работе. '
+      work:()=>`О предложении вы узнаёте благодаря работе «${c.pathNames[offer.detail].name}». `
     };
     return (prefixes[offer.source]?.()||'')+hook.local;
   }
@@ -261,6 +265,6 @@
     if(invitation.source in details?!Object.hasOwn(details[invitation.source],invitation.detail):invitation.detail!==null)return false;
     return !P.startLock(s,c,invitation.id,{fee:invitation.fee,ignorePending:true});
   }
-  const api={isEvent,initialize,offer,event,resolve,observesAcceptance,valid};
+  const api={hooks,isEvent,initialize,offer,event,resolve,observesAcceptance,valid};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.FateCareerInvitations=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

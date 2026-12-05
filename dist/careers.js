@@ -84,7 +84,7 @@
     if(!canWork(s,project))return {income:0,expense:0,time:0};
     const {definition:career,progress}=project;
     const {step,route}=progress;
-    const demand=c.modifiers(s)[career.market]||1;
+    const demand=c.careerDemand(s,career.id,c.modifiers(s)[career.market]||1);
     const income=step?Math.round((step*3+(route==='daring'?step:0))*demand):0;
     return {income,expense:1+step,time: .12};
   }

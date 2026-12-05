@@ -67,7 +67,7 @@ test('the most vulnerable start on day wages, while qualifications can change th
   const poor=life('destitute');
   grow(poor,16);
   poor.skills.craft=7;poor.skills.letters=7;poor.education='work';
-  assert.match(E.choiceLock(poor,choice(poor,'писарем')),/22/);
+  assert.equal(choice(poor,'писарем'),undefined);
   assert.match(E.event(poor).choices[0].label,/подённую/);
   E.choose(poor,0);
   assert.equal(E.job(poor),'Подённая работа');

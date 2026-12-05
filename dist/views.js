@@ -28,7 +28,9 @@
   function people(s) {
     const known=s.people.filter(n=>n.met);
     const household=E.household(s),partner=E.partner(s);
+    const familyNote=E.familyNote(s),familyLock=E.familyLock(s);
     return `<section class="page-section"><h2>Люди в вашей жизни</h2><dl class="facts people-overview"><dt>Отношения</dt><dd>${partner?`Вы и ${esc(partner.name)} — пара`:'Сейчас без пары'}</dd><dt>С кем живёте</dt><dd>${household.length?household.map(n=>`${esc(n.name)} (${E.roleName(n).toLowerCase()})`).join(', '):'Живёте отдельно от близких'}</dd></dl>
+      ${familyNote?`<p class="life-thread">${esc(familyNote)}</p>`:s.age>=18?`<div class="person-actions"><button class="button secondary" data-family-talk ${familyLock?'disabled':''} title="${esc(familyLock)}">Обсудить детей</button>${familyLock?`<small class="muted">${esc(familyLock)}</small>`:''}</div>`:''}
       ${peopleTable(s,'Семья и отношения',known.filter(family),household)}
       ${peopleTable(s,'Друзья и знакомые',known.filter(n=>!family(n)),household)}
       <h3 class="circle-details-title">Общение и общая история</h3><div class="people-grid">${known.map(n=>{

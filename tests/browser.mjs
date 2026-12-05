@@ -324,7 +324,7 @@ try {
   assert.ok(await evaluate(`document.querySelector('details[data-life-year="${openYear}"]').open`));
   assert.equal(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),true);
   await evaluate(`(()=>{
-    const s=Fate.create({seed:1,wealth:'wealthy',origin:'merchant',place:'willowford',species:'human',harsh:false});
+    const s=Fate.create({seed:12,wealth:'wealthy',origin:'merchant',place:'willowford',species:'human',harsh:false});
     s.localLife.nextCold=20000;
     for(let i=0;i<100&&s.pending!=='v11-local-crisis';i++){
       if(s.pending)Fate.observeDecision(s);else Fate.tick(s);
@@ -343,12 +343,35 @@ try {
   await click('#acknowledge');
   assert.equal(await evaluate(`Fate.localSituation(JSON.parse(localStorage.getItem('faerun-fate-v1')))`),'');
   assert.equal(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),true);
+  await click('[data-tab="people"]');
+  await click('[data-family-talk]');
+  assert.match(await evaluate(`document.querySelector('#event-title').textContent`),/для ребёнка/);
+  await click('[data-choice="0"]');await click('#acknowledge');
+  assert.match(await evaluate(`[...document.querySelectorAll('.life-thread')].map(p=>p.textContent).join(' ')`),/приёмным ребёнком/);
+  for(let i=0;i<3;i++)await click('#next');
+  const childName=await evaluate(`Fate.children(JSON.parse(localStorage.getItem('faerun-fate-v1')))[0]?.name`);
+  assert.ok(childName);
+  assert.ok((await evaluate(`document.querySelector('#modal[open] h2').textContent`)).includes(childName));
+  await click('[data-tab="people"]');
+  assert.ok((await evaluate(`document.querySelector('.people-overview').textContent`)).includes(childName));
+  assert.ok((await evaluate(`document.querySelector('.people-rail').textContent`)).includes(childName));
+  assert.equal(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),true);
+  await evaluate(`(()=>{
+    const s=Fate.importSave(localStorage.getItem('faerun-fate-v1'));
+    s.focus='magic';s.sagas=[];s.money=100;
+    if(!Fate.startSaga(s,'mage-strike'))throw new Error('Strike did not start');
+    localStorage.setItem('faerun-fate-v1',Fate.exportSave(s));
+  })()`);
+  await cdp('Page.reload');await until(`!!document.querySelector('#continue')`);await click('#continue');await click('[data-play]');await click('#next');
+  assert.match(await evaluate(`document.querySelector('#event-title').textContent`),/занятия магией/);
+  await click('[data-choice="0"]');await click('#acknowledge');
+  assert.match(await evaluate(`[...document.querySelectorAll('.life-thread')].map(p=>p.textContent).join(' ')`),/Магические занятия/);
   await screenshot('mobile-river-chronicle.png');
   await click('#help');assert.equal(await evaluate(`document.querySelector('#modal').open`),true);await click('#close-modal');
   await click('#home');await screenshot('mobile-intro.png');
   assert.equal(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),true,'Intro fits 320px');
   assert.deepEqual(errors,[]);
-  const report={passed:true,checks:['automatic life and rare decisions','people and hobbies','save transfer','observer mode','ten settlements','full village-to-city move','letters to family at home','eight guilds and first assignment','six sports and contest limit','six shady deals','sentence, appeal and timed release','credit and repayment','land and ownership/emancipation','adult city venues','captivity, help and ransom','all ten views at 390px and 320px','school restrictions and family labor','family debt and debt bondage','a named friend offer starts a career at 320px','river crisis and expandable years at 320px','tribute and the village rescue at 320px','help'],errors};
+  const report={passed:true,checks:['automatic life and rare decisions','people and hobbies','save transfer','observer mode','ten settlements','full village-to-city move','letters to family at home','eight guilds and first assignment','six sports and contest limit','six shady deals','sentence, appeal and timed release','credit and repayment','land and ownership/emancipation','adult city venues','captivity, help and ransom','all ten views at 390px and 320px','school restrictions and family labor','family debt and debt bondage','a named friend offer starts a career at 320px','river crisis and expandable years at 320px','tribute and the village rescue at 320px','adoption through the people view at 320px','a strike changes magic study at 320px','help'],errors};
   await writeFile(path.join(qa,'browser-result.json'),JSON.stringify(report,null,2));
   console.log(JSON.stringify(report));
   await cdp('Browser.close');

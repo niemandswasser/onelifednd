@@ -98,6 +98,11 @@
   function reduceDebt(s,amount) {
     s.upbringing.debt=Math.max(0,s.upbringing.debt-amount);
   }
+  function helpWithIncome(s,amount){
+    const payment=Math.min(amount,s.upbringing.debt);
+    reduceDebt(s,payment);
+    changeReserve(s,amount-payment);
+  }
   function familyPayment(s,c) {
     if(!s.alive||s.age<16||s.pending||s.economy.captivity||s.justice.prisonUntil>s.clock||s.roads.journey)return false;
     const payment=Math.min(s.money,s.upbringing.debt);
@@ -170,20 +175,22 @@
   }
 
   function firstWork(s,c) {
-    const contact=patron(s),smallStart=rank(s)<2&&s.education!=='workshop'&&s.skills.craft<15;
+    const contact=patron(s),smallStart=s.education!=='workshop'&&s.skills.craft<15;
+    const mentor=s.people.find(n=>n.id==='iven'&&n.met&&n.alive&&n.place===s.place);
     const lease=farmDeposit(s);
     const choices=[
       {label:smallStart?'Брать подённую работу':'Устроиться в мастерскую',
-        hint:smallStart?'Работа нестабильна. Первые четыре сезона заработок ниже на 25%.':'Базовый доход 15 зм за сезон; ремесло растёт на работе.',
+        hint:smallStart?'Работа нестабильна. Первые четыре сезона заработок ниже на 25%.':
+          `${s.education==='workshop'?'Место открыла учёба у мастера.':'Место открывает опыт работы руками.'} Базовый доход 15 зм за сезон.`,
         effects:{money:smallStart?3:8,spirit:2},setPath:'common',dayLabor:smallStart,
         outcome:smallStart?'Пока вы перебиваетесь заказами с рынка. Через год появятся рекомендации для постоянного места.':'Теперь вы работаете в мастерской.'},
       {label:'Заняться фермерством',hint:`${lease?`Первый взнос ${lease} зм. `:''}Базовый доход 18 зм за сезон.`,
         cost:lease,require:state=>state.origin==='farm'||state.skills.craft>=12,lock:'Нужно ремесло от 12 или опыт фермерской семьи',
         effects:{money:-lease},setPath:'farmer',outcome:'Вы начинаете хозяйство на арендованной земле.'},
-      {label:'Устроиться писарем',hint:'Базовый доход 24 зм за сезон.',
+      {label:'Устроиться писарем',hint:'В канцелярии приняли вашу пробную запись. Базовый доход 24 зм за сезон.',
         require:state=>state.skills.letters>=22,lock:'Нужна грамота от 22',effects:{money:3,letters:1},setPath:'clerk',outcome:'Вас приняли писарем.'}
     ];
-    if(contact){
+    if(contact?.place===s.place){
       choices.push({label:`Принять предложение семьи от ${contact.name}`,hint:s.origin==='noble'?'Служба в делах знатного дома. Доброе имя +4.':'Место помощника писаря по рекомендации. Грамота +4.',
         effects:s.origin==='noble'?{renown:4,money:14}:{letters:4,money:8},setPath:s.origin==='noble'?'noble':'clerk',
         outcome:`${contact.name} лично представляет вас человеку, у которого вы теперь работаете.`});
@@ -191,8 +198,11 @@
     choices.push({label:'Наняться в охрану каравана',hint:'Базовый доход 29 зм за сезон; опасная работа в дороге.',
       require:state=>state.skills.combat>=18,lock:'Нужен бой от 18',effects:{money:5},setPath:'mercenary',
       outcome:'Вы поступаете в наёмный отряд. Первое назначение связано с охраной караванов.'});
+    const trade=!smallStart&&s.education==='workshop'&&mentor?`${mentor.name} предлагает остаться у верстака после ученичества.`:
+      smallStart?'Без достаточной подготовки можно наняться на день.':'На работе уже пригодится ремесло, которому вы успели научиться.';
+    const reference=contact?.place===s.place?` Знакомый семьи ${contact.name} готов представить вас работодателю.`:'';
     return {id:'adult',tag:'Работа',title:'Собственное имя: первая работа',text:
-      `Вам шестнадцать. ${smallStart?'Без рекомендаций проще всего наняться на день.':'Опыт и учёба определяют, на какие места можно устроиться.'} ${contact?`Знакомый семьи, ${contact.name}, готов предложить отдельное место.`:'В канцелярии проверяют, умеете ли вы читать и считать.'}`,choices};
+      `Вам шестнадцать. ${trade}${reference}`,choices:choices.filter(o=>!o.require||o.require(s))};
   }
   function resolve(s,c,e,o) {
     if(o.education){
@@ -233,6 +243,6 @@
     if(s.pending==='v7-family-crisis'||s.pending==='v7-family-creditor')return crisis(s)===s.pending;
     return true;
   }
-  const api={tiers,tier,rank,initialize,fee,enrollmentLock,requestEnrollment,educationEvent,childhoodYear,crisis,debtEvent,firstWork,resolve,dayLabor,farmDeposit,familyPayment,changeReserve,isEvent,valid};
+  const api={tiers,tier,rank,initialize,fee,enrollmentLock,requestEnrollment,educationEvent,childhoodYear,crisis,debtEvent,firstWork,resolve,dayLabor,farmDeposit,familyPayment,changeReserve,helpWithIncome,isEvent,valid};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.FateUpbringing=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

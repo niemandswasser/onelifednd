@@ -1,6 +1,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const E=require('../dist/engine.js');
+const {hooks}=require('../dist/career-invitations.js');
 
 function adult(options={}){
   const s=E.create({seed:6311,species:'human',origin:'merchant',wealth:'wealthy',place:'baldur',harsh:false,...options});
@@ -133,6 +134,8 @@ test('all careers can enter the chronicle and declining preserves manual access'
   const titles=new Set();
   for(const career of E.careerContent){
     const s=adult();
+    const guild=hooks[career.id].guilds[0];
+    Object.assign(s.guilds[guild],{joined:true,place:s.place,next:20000});
     invitationSlot(s,career.id);
     assert.ok(E.isCareerInvitation(s.pending),career.id);
     const event=E.event(s);
@@ -217,6 +220,25 @@ test('offers are spaced at least four years apart and respect ongoing careers an
   }
 });
 
+test('offers need relevant experience and the strongest match is independent of the random seed',()=>{
+  const s=adult();
+  s.path='noble';
+  invitationSlot(s,'apiary');
+  assert.equal(E.isCareerInvitation(s.pending),false);
+  for(const rng of [12,9901]){
+    const candidate=adult();
+    candidate.rng=rng;
+    candidate.path='farmer';
+    candidate.hobbies.active=['gardening'];
+    candidate.hobbies.progress.gardening=20;
+    candidate.careerInvites.next=candidate.clock;
+    candidate.nextDecisionTurn=candidate.turn;
+    E.advance(candidate);
+    assert.equal(candidate.careerInvites.pending?.id,'apiary');
+    assert.equal(candidate.careerInvites.pending?.source,'hobby');
+  }
+});
+
 test('saving a pending chapter restores the choice and migrating v0.7 preserves the life',()=>{
   const s=adult();
   E.startCareer(s,'tavern');
@@ -229,7 +251,7 @@ test('saving a pending chapter restores the choice and migrating v0.7 preserves 
   assert.throws(()=>E.importSave(E.exportSave(s)));
   const old=adult();old.version=7;delete old.careers;
   const migrated=E.importSave(E.exportSave(old));
-  assert.equal(migrated.version,11);
+  assert.equal(migrated.version,12);
   assert.equal(E.activeCareer(migrated),null);
   assert.equal(migrated.money,old.money);
   assert.deepEqual(migrated.people,old.people);

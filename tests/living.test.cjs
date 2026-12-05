@@ -111,7 +111,7 @@ test('version 0.2 migrates its world queues and biography while gaining new peop
   for(const key of ['people','personality','hobbies','socialUsed','sagas','sagaSeen','nextSaga'])delete s[key];
   const history=JSON.stringify(s.history),clock=s.clock,queue=JSON.stringify(s.backgroundQueue),rng=s.rng;
   const loaded=E.importSave(E.exportSave(s));
-  assert.equal(loaded.version,11);assert.equal(JSON.stringify(loaded.history),history);assert.equal(JSON.stringify(loaded.backgroundQueue),queue);assert.equal(loaded.clock,clock);assert.equal(loaded.rng,rng);
+  assert.equal(loaded.version,12);assert.equal(JSON.stringify(loaded.history),history);assert.equal(JSON.stringify(loaded.backgroundQueue),queue);assert.equal(loaded.clock,clock);assert.equal(loaded.rng,rng);
   assert.equal(loaded.people.length,6);assert.ok(loaded.hobbies.preferred);
 });
 

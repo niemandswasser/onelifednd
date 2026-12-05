@@ -68,9 +68,14 @@
     if (current) { current.role='partner';current.met=true; }
     else if(s.relationship) s.relationship.sharedHome=false;
     if (s.flags.child && !s.people.some(n=>n.role==='child')) {
-      const child=npc(s,c,'child',null,'child',6-s.age,0);
-      child.met=true;child.affection=65;child.trust=55;child.job='Учится';s.people.push(child);
+      addChild(s,c,'child',6);
     }
+  }
+  function addChild(s,c,id,age){
+    const child=npc(s,c,id,null,'child',age-s.age,s.age);
+    child.met=true;child.affection=65;child.trust=55;child.job=age>=6?'Учится':'Растёт дома';
+    s.people.push(child);
+    return child;
   }
   function modifiers(s) {
     const result={food:1,fuel:1,luxury:1,delivery:1,magic:1,healing:1,learning:1,society:1,craft:1,common:1,farmer:1,noble:1,mercenary:1,adventurer:1,clerk:1,hero:1};
@@ -97,6 +102,7 @@
       person.stress=cap(person.stress+(a.quiet?-3:5));
       memory(s,person,`${a.name}: ${a.quiet?'новые возможности и встречи':'перемена привычных планов'}.`);
     }
+    if(a.id==='mage-strike')c.startMageStrike(s);
     return true;
   }
   function sagas(s,c) {
@@ -137,7 +143,7 @@
       }
       if (n.status==='away'&&s.clock>=n.returnAt) {n.status='well';n.returnAt=0;c.record(s,`${n.name}: возвращение`,`Дорога позади. За встречей вы разбираете новости и привезённые мелочи.`,'person');}
       if (n.status==='ill'&&s.clock>=n.illUntil) {n.status='well';n.health=cap(n.health+12);c.record(s,`${n.name}: стало легче`,'Силы возвращаются. Близкие помогают не торопиться с привычной нагрузкой.','person');}
-      if (s.clock<n.nextEvent||told||n.status!=='well') continue;
+      if (s.clock<n.nextEvent||told||n.status!=='well'||n.role==='child'&&age<4) continue;
       told=true;n.nextEvent=s.clock+5+Math.floor(c.random(s)*9);
       const roll=c.random(s);let title,text;
       if (n.role==='child' && age<16) {
@@ -312,7 +318,7 @@
     const h=s.hobbies;
     if(!h||!Array.isArray(h.active)||h.active.length>2||new Set(h.active).size!==h.active.length||h.active.some(k=>!own(X.hobbies,k))||!own(X.hobbies,h.preferred)||!['casual','devoted'].includes(h.pace)||typeof h.discovered!=='boolean'||!integer(h.lastPractice,0,20000))return false;
     if(!h.progress||Object.keys(X.hobbies).some(k=>!integer(h.progress[k],0,100))||!Array.isArray(h.clubMet)||h.clubMet.some(k=>!own(X.hobbies,k))||!Array.isArray(h.projects)||h.projects.length>48||h.projects.some(k=>!Object.keys(X.hobbies).some(id=>[25,50,80].some(n=>k===`${id}:${n}`))))return false;
-    if(!Array.isArray(s.people)||s.people.length<6||s.people.length>32||new Set(s.people.map(n=>n?.id)).size!==s.people.length)return false;
+    if(!Array.isArray(s.people)||s.people.length<6||s.people.length>35||new Set(s.people.map(n=>n?.id)).size!==s.people.length)return false;
     for(const n of s.people) {
       if(!n||typeof n.id!=='string'||n.id.length>40||typeof n.name!=='string'||n.name.length>40||!own(roles,n.role)||!own(X.traits,n.trait)||!own(X.hobbies,n.hobby)||!c.species.some(x=>x.id===n.species)||!X.goals.includes(n.goal)||typeof n.job!=='string'||n.job.length>80||!['well','away','ill','dead'].includes(n.status))return false;
       for(const k of ['affection','trust','health','stress','goalProgress'])if(!integer(n[k],0,100))return false;
@@ -323,7 +329,7 @@
       for(const k of ['nextEvent','returnAt','illUntil'])if(!integer(n[k],0,20020))return false;
       if(!Array.isArray(n.memories)||n.memories.length>4||n.memories.some(m=>!m||!integer(m.clock,0,20000)||typeof m.text!=='string'||m.text.length>2000))return false;
     }
-    if(!Array.isArray(s.socialUsed)||s.socialUsed.length>32||s.socialUsed.some(id=>!s.people.some(n=>n.id===id)))return false;
+    if(!Array.isArray(s.socialUsed)||s.socialUsed.length>35||s.socialUsed.some(id=>!s.people.some(n=>n.id===id)))return false;
     if(!Array.isArray(s.sagas)||s.sagas.length>2||new Set(s.sagas.map(a=>a?.id)).size!==s.sagas.length||s.sagas.some(a=>!a||!X.arcs.some(x=>x.id===a.id)||!integer(a.stage,0,1)||!integer(a.started,0,20000)||!integer(a.due,0,20020)))return false;
     if(!s.sagaSeen||typeof s.sagaSeen!=='object'||Array.isArray(s.sagaSeen)||Object.entries(s.sagaSeen).some(([id,t])=>!X.arcs.some(a=>a.id===id)||!integer(t,0,20000))||!integer(s.nextSaga,0,20020))return false;
     if(s.flags.partner!==null&&!s.people.some(n=>n.name===s.flags.partner&&n.alive&&!['guardian','child','mentor'].includes(n.role)))return false;
@@ -331,9 +337,9 @@
   }
   function household(s) {
     return s.people.filter(n=>n.met&&n.alive&&n.place===s.place&&(
-      n.role==='child'||(n.role==='guardian'&&s.roads.housing==='family')||
+      (n.role==='child'&&!s.parenthood?.children[n.id]?.independent)||(n.role==='guardian'&&s.roads.housing==='family')||
       (s.relationship.sharedHome&&partner(s)===n)));
   }
-  const api={data:X,roles,sexes,roleName,chooseName,partner,household,romanceEvent,romanceEligible,offer,resolveRomance,personEvent,resolvePerson,initialize,sync,meet,memory,tick,modifiers,startSaga,hobbyLock,setHobby,interactions,interactionCost,interactionLock,interact,valid};
+  const api={data:X,roles,sexes,roleName,chooseName,partner,household,romanceEvent,romanceEligible,offer,resolveRomance,personEvent,resolvePerson,initialize,sync,addChild,meet,memory,tick,modifiers,startSaga,hobbyLock,setHobby,interactions,interactionCost,interactionLock,interact,valid};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.FateLiving=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

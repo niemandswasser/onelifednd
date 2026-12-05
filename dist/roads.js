@@ -147,7 +147,7 @@
     if(s.roads.housing==='shelter')expense=Math.max(2,expense-4);
     if(s.sports.active)income*=.97;
     for(const [id,g]of Object.entries(s.guilds))if(g.joined){expense+=D.guilds[id].dues;income+=Math.max(0,g.rank);}
-    if(travelling(s)){income=s.roads.journey.working?4:0;expense=5+(s.flags.child?2:0);}
+    if(travelling(s)){income=s.roads.journey.working?4:0;expense=5+c.childCount(s)*2;}
     if(inPrison(s)){income=s.focus==='work'?2:0;expense=0;}
     return {income:Math.max(0,income),expense:Math.max(0,expense)};
   }
@@ -162,10 +162,12 @@
     }
     const j=s.roads.journey;
     if(j?.status==='travelling'&&s.clock>=j.due){
+      const children=s.people.filter(n=>n.alive&&c.childAtHome(s,n));
       s.place=j.target;s.roads.journey=null;s.roads.arrival={place:s.place,stage:0,due:s.clock,housing:null};
       s.roads.housing='shelter';
       if(!s.roads.visited.includes(s.place))s.roads.visited.push(s.place);
-      for(const n of s.people)if(n.alive&&(n.role==='child'||(n.role==='partner'&&s.relationship.sharedHome)))n.place=s.place;
+      for(const n of children)n.place=s.place;
+      for(const n of s.people)if(n.alive&&n.role==='partner'&&s.relationship.sharedHome)n.place=s.place;
       c.apply(s,{support:-3,spirit:2});c.record(s,'Прибытие',`${settlement(s,c).name}. Дорога закончилась, но устроиться ещё предстоит.`,'road');
     }else if(j?.status==='travelling')c.record(s,'Между двумя домами','День проходит в пути. Вы помогаете с лагерем и слушаете истории тех, кто едет рядом.','road');
     if(travelling(s))return;

@@ -19,8 +19,9 @@
         }
       }
       if (!story.moved && s.age >= story.age + 3) {
-        story.moved = true;
         const friend = person(s, 'tavi');
+        if (atHome(s, friend) && c.delayRiverMove(s,friend)) return;
+        story.moved = true;
         if (atHome(s, friend) && friend.role === 'friend' && s.place === story.home) {
           friend.place = story.target;
           friend.job = 'Помощник в городской канцелярии';
